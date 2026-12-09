@@ -4,6 +4,7 @@ import StartScreen from './ui/StartScreen.jsx'
 import GameScreen from './ui/GameScreen.jsx'
 import ResultScreen from './ui/ResultScreen.jsx'
 import { myName } from './net/nickname.js'
+import { myAnimal, rivalAnimal } from './net/character.js'
 
 export default function App() {
   // screen: 'start' | 'game' | 'result'
@@ -13,6 +14,9 @@ export default function App() {
   const [gameKey, setGameKey] = useState(0) // 바꾸면 게임을 처음부터 새로 시작한다
 
   const names = [myName(), mode === 'computer' ? '컴퓨터' : '친구']
+  // 썰매에 탈 동물: 나는 마을에서 고른 동물, 상대는 다른 동물
+  const mine = myAnimal()
+  const animals = [mine, rivalAnimal(mine)]
 
   function start(m) {
     setMode(m)
@@ -22,12 +26,13 @@ export default function App() {
 
   return (
     <main className="app">
-      {screen === 'start' && <StartScreen onStart={start} />}
+      {screen === 'start' && <StartScreen animal={mine} onStart={start} />}
       {screen === 'game' && (
         <GameScreen
           key={gameKey}
           mode={mode}
           names={names}
+          animals={animals}
           onEnd={(m) => {
             setResult(m)
             setScreen('result')

@@ -2,8 +2,8 @@
 export default function ResultScreen({ match, names, onAgain, onHome }) {
   return (
     <div className="menu">
-      <h1 className="plaque">{names[match.winner]} 승리!</h1>
-      <ol className="rounds">
+      <h1 className="title">{names[match.winner]} 승리!</h1>
+      <ol className="rounds card">
         {match.history.map(({ round, winner }) => (
           <li key={round}>
             <span>{round > 3 ? `승부차기${round > 4 ? ` ${round - 3}` : ''}` : `${round} 라운드`}</span>

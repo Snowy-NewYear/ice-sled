@@ -1,10 +1,30 @@
-/* 화면 전체에 쓰는 기본 모양 */
+/* 화면 모양: 눈꽃마을 시작 화면과 같은 분위기
+   - 배경: 보랏빛 밤하늘 + 내리는 눈
+   - 카드: 크림색 종이 + 황토색 테두리
+   - 버튼: 남보라 픽셀 모서리 + 크림 글씨(Jua) */
+:root {
+  --sky-top: #8e80c6;
+  --sky-bottom: #c9b8e6;
+  --cream: #fff6e6;
+  --tan: #e0c08a;
+  --tan-dark: #b58a55;
+  --ink: #4a2f20;
+  --purple: #5d4eb4;
+  --purple-light: #8172d6;
+  --purple-dark: #3f3392;
+  /* 맵 버튼과 같은 픽셀 모서리 모양 */
+  --px: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
+}
+
 html, body, #root { margin: 0; height: 100%; }
 body {
   font-family: 'Noto Sans KR', system-ui, sans-serif;
-  /* 얼음판 바깥: 밤하늘 아래 눈 내린 마을 느낌 */
-  background: #1f2b47 radial-gradient(circle at 50% 0%, #34477a 0%, #1f2b47 70%);
-  color: #3b2a1a;
+  color: var(--ink);
+  /* 보랏빛 하늘 위에 작은 눈송이 점 */
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.7) 1.5px, transparent 2px) 0 0 / 90px 110px,
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.5) 1px, transparent 1.5px) 0 0 / 60px 70px,
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
   /* 휴대폰에서 두 번 탭할 때 확대되거나 글자가 선택되지 않게 */
   touch-action: manipulation;
   user-select: none;
@@ -13,7 +33,15 @@ body {
 }
 .app { height: 100%; }
 
-/* 게임 화면: 위 점수판, 가운데 얼음판, 아래 안내 글 */
+/* 크림색 카드 (점수판, 결과 표) */
+.card {
+  background: var(--cream);
+  border: 3px solid var(--tan);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--tan-dark), 0 8px 18px rgba(63, 51, 146, 0.25);
+}
+
+/* ── 게임 화면: 위 점수판, 가운데 얼음판, 아래 안내 글 ── */
 .game {
   height: 100%;
   display: flex;
@@ -24,7 +52,6 @@ body {
   cursor: pointer;
 }
 
-/* 점수판: 두루마리 종이 + 금색 테두리 */
 .scoreboard {
   width: 100%;
   max-width: 420px;
@@ -33,62 +60,66 @@ body {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 6px;
-  background: #f3e3c3;
-  border: 3px solid #d4a640;
-  outline: 3px solid #6b4423;
-  border-radius: 4px;
-  padding: 6px 8px;
+  padding: 6px 10px;
   box-sizing: border-box;
 }
-.scoreboard .player { display: grid; grid-template-columns: auto 1fr; column-gap: 4px; font-size: 13px; opacity: 0.6; }
+.scoreboard .player { display: grid; grid-template-columns: auto 1fr; column-gap: 4px; font-size: 13px; opacity: 0.55; }
 .scoreboard .player:nth-child(2) { grid-column: 3; grid-row: 1; direction: rtl; } /* 오른쪽 사람은 거울처럼 */
 .scoreboard .player.turn { opacity: 1; font-weight: 700; }
-.scoreboard .round { grid-column: 2; grid-row: 1; font-weight: 900; color: #6b4423; font-size: 14px; white-space: nowrap; }
-.scoreboard .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #3b2a1a; align-self: center; }
+.scoreboard .round { grid-column: 2; grid-row: 1; font-family: Jua, 'Noto Sans KR', sans-serif; color: var(--purple-dark); font-size: 17px; white-space: nowrap; }
+.scoreboard .dot { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--ink); align-self: center; }
 .scoreboard .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scoreboard .wins { grid-column: 1 / 3; color: #b8862b; letter-spacing: 1px; }
-.scoreboard .left { grid-column: 1 / 3; font-size: 10px; letter-spacing: 2px; min-height: 14px; }
+.scoreboard .wins { grid-column: 1 / 3; color: #e0a43a; letter-spacing: 1px; }
+.scoreboard .left { grid-column: 1 / 3; font-size: 10px; letter-spacing: 2px; min-height: 14px; color: var(--tan-dark); }
 
-/* 얼음판: 남은 높이를 모두 쓰고, 가로는 100:420 비율에 맞춘다 */
+/* 얼음판: 남은 높이를 모두 쓰고, 가로는 그림 비율(340:900)에 맞춘다 */
 .sheet-wrap {
   flex: 1;
   min-height: 0;
   width: 100%;
-  margin: 8px 0;
+  margin: 10px 0 8px;
   position: relative;
   display: flex;
   justify-content: center;
 }
 .sheet {
-  /* 테두리 두께(3px×2)를 빼고 남은 높이에 얼음판을 맞춘다 (테두리가 비율을 망치지 않게) */
-  height: calc(100% - 6px);
-  aspect-ratio: 100 / 420;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 340 / 900;
+  object-fit: contain;
   image-rendering: pixelated;
-  border: 3px solid #6b4423;
-  box-sizing: content-box;
-  box-shadow: 0 0 0 3px #d4a640;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--tan), 0 6px 0 3px var(--tan-dark);
 }
 
-/* 라운드 결과 알림: 갈색 현판 */
+/* 라운드 결과 알림: 남보라 픽셀 띠 */
 .banner {
   position: absolute;
   top: 40%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: #6b4423;
-  color: #fff3d6;
-  border: 3px solid #d4a640;
-  padding: 10px 18px;
-  font-size: 20px;
-  font-weight: 900;
+  clip-path: var(--px);
+  background: linear-gradient(180deg, var(--purple-light) 0%, var(--purple) 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--purple-dark);
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--purple-dark);
+  font-family: Jua, 'Noto Sans KR', sans-serif;
+  padding: 12px 22px 14px;
+  font-size: 22px;
   white-space: nowrap;
-  border-radius: 4px;
-  box-shadow: 0 4px 0 #3b2a1a;
 }
 
-.hint { margin: 0 0 12px; color: #fff3d6; font-size: 15px; font-weight: 700; min-height: 22px; text-align: center; }
+.hint {
+  margin: 0 0 12px;
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--purple-dark);
+  font-family: Jua, 'Noto Sans KR', sans-serif;
+  font-size: 17px;
+  min-height: 24px;
+  text-align: center;
+}
 
-/* 시작·결과 화면: 가운데 두루마리 종이 */
+/* ── 시작·결과 화면 ── */
 .menu {
   height: 100%;
   display: flex;
@@ -99,45 +130,50 @@ body {
   padding: 24px;
   box-sizing: border-box;
 }
-/* 갈색 현판 제목 */
-.plaque {
-  margin: 0 0 8px;
-  background: #6b4423;
-  color: #fff3d6;
-  border: 4px solid #d4a640;
-  padding: 10px 26px;
-  font-size: 30px;
-  font-weight: 900;
-  border-radius: 4px;
-  box-shadow: 0 5px 0 #3b2a1a;
+/* 제목: 맵 로고처럼 크림 글씨 + 남보라 그림자 */
+.title {
+  margin: 0;
+  font-family: Jua, 'Noto Sans KR', sans-serif;
+  font-weight: 400;
+  font-size: 52px;
+  color: var(--cream);
+  text-shadow: 0 3px 0 #a9b9e8, 0 6px 0 var(--purple-dark), 0 10px 12px rgba(63, 51, 146, 0.4);
+  letter-spacing: 0.04em;
+  text-align: center;
 }
-.menu-text { margin: 0 0 8px; color: #fff3d6; text-align: center; line-height: 1.6; font-size: 16px; }
+.menu-art { image-rendering: pixelated; width: 120px; height: 132px; }
+.menu-text { margin: 0 0 6px; color: var(--cream); text-shadow: 0 2px 0 var(--purple-dark); text-align: center; line-height: 1.6; font-size: 16px; font-weight: 700; }
 .btn {
-  width: 220px;
-  padding: 12px 0;
-  font: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  color: #3b2a1a;
-  background: #f3e3c3;
-  border: 3px solid #d4a640;
-  outline: 3px solid #6b4423;
-  border-radius: 4px;
-  box-shadow: 0 4px 0 #3b2a1a;
+  width: 230px;
+  min-height: 54px;
+  border: 0;
+  clip-path: var(--px);
+  background: linear-gradient(180deg, var(--purple-light) 0%, var(--purple) 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--purple-dark);
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--purple-dark);
+  font-family: Jua, 'Noto Sans KR', sans-serif;
+  font-size: 21px;
+  letter-spacing: 0.03em;
   cursor: pointer;
 }
-.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #3b2a1a; }
-.btn-sub { background: #d9c7a3; font-size: 15px; }
-/* 라운드별 결과 표 */
+.btn:active { transform: translateY(2px); box-shadow: inset 0 5px 0 var(--purple-dark), inset 0 -2px 0 var(--purple-dark); }
+/* 덜 중요한 버튼: 크림색 */
+.btn-sub {
+  background: var(--cream);
+  color: var(--purple-dark);
+  text-shadow: none;
+  box-shadow: inset 0 3px 0 #fff, inset 0 -5px 0 var(--tan);
+  font-size: 18px;
+}
+.btn-sub:active { box-shadow: inset 0 5px 0 var(--tan), inset 0 -2px 0 var(--tan); }
+/* 결과 화면: 라운드별 결과 표 */
 .rounds {
   list-style: none;
   margin: 0 0 8px;
   padding: 10px 16px;
-  width: 220px;
-  background: #f3e3c3;
-  border: 3px solid #d4a640;
-  border-radius: 4px;
+  width: 230px;
   box-sizing: border-box;
 }
-.rounds li { display: flex; justify-content: space-between; padding: 3px 0; font-size: 15px; }
-.rounds li + li { border-top: 1px dashed #b08a4a; }
+.rounds li { display: flex; justify-content: space-between; padding: 4px 0; font-size: 15px; }
+.rounds li + li { border-top: 1px dashed var(--tan); }

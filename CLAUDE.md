@@ -29,3 +29,10 @@
 - 썰매는 곧게만 간다. 썰매끼리 부딪힌다. 옆·아래는 벽(튕김), 과녁 너머 위쪽 끝은 떨어져서 빠진다
 - 조작: 흔들리는 화살표를 탭해 각도 고정 → 오르내리는 게이지를 탭해 힘 고정 → 출발
 - 화면은 세로, 픽셀아트, 마을 스타일 가이드(두루마리 종이, 갈색 현판, 금색 테두리, Noto Sans KR)
+
+## 그림 (맵과 같은 분위기)
+- 얼음판 배경 `public/art/board.png`, 동물 뒷모습 `public/art/animals.png`는 눈꽃마을 맵 그림(연못 구역, 12지신 캐릭터)으로 만든다.
+  다시 만들려면 맵 저장소(`Snowy-NewYear/snow-village`)를 옆에 받아 두고: `python3 scripts/make_art.py ../snow-village`
+- 그림 크기·얼음판 위치는 `scripts/make_art.py`와 `src/ui/drawSheet.js`의 `ART`가 같아야 한다.
+- 썰매에는 마을에서 고른 동물(`sv_char`)이 타고, 상대는 다른 동물이 탄다 (`src/net/character.js`).
+- 화면 스타일은 맵 시작 화면을 따른다: 보랏빛 하늘, 크림색 카드, 남보라 픽셀 버튼, Jua 글씨.

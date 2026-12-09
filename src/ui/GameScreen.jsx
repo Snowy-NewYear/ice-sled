@@ -5,14 +5,12 @@
 import { useRef, useState } from 'react'
 import { createMatch, throwSled, finishThrow, nextRound } from '../rules/match.js'
 import { step, isSettled } from '../rules/physics.js'
-import { SHEET, DT } from '../rules/sheet.js'
+import { DT } from '../rules/sheet.js'
 import { chooseShot } from '../rules/bot.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
-import { drawSheet, COLORS } from './drawSheet.js'
+import { drawSheet, COLORS, ART } from './drawSheet.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 
-// 캔버스에서 1칸을 몇 픽셀로 그릴지 (작게 그려서 크게 늘리면 픽셀아트처럼 보인다)
-const SCALE = 2
 // 컴퓨터 차례: 화살표·게이지를 적어도 이만큼(ms) 흔든 다음 멈춘다 (사람처럼 보이게)
 const BOT_MIN_WAIT = 800
 // 경기가 끝나면 마지막 라운드 결과를 이만큼(ms) 보여 준 뒤 결과 화면으로
@@ -25,7 +23,7 @@ function nextTime(base, period, min) {
   return t
 }
 
-export default function GameScreen({ mode, names, onEnd }) {
+export default function GameScreen({ mode, names, animals, onEnd }) {
   // 경기 상태 (점수판·안내 글을 다시 그릴 때 쓴다)
   const [match, setMatch] = useState(() => createMatch())
   // 매 프레임 바뀌는 값은 화면을 다시 그리지 않도록 ref에 둔다
@@ -114,7 +112,7 @@ export default function GameScreen({ mode, names, onEnd }) {
         power: g.stage === 'power' ? swingPower(t) : 0,
       }
     }
-    drawSheet(canvas.getContext('2d'), { sleds: g.sleds, aim }, SCALE)
+    drawSheet(canvas.getContext('2d'), { sleds: g.sleds, aim, animals })
   })
 
   // 화면을 탭했을 때
@@ -143,8 +141,8 @@ export default function GameScreen({ mode, names, onEnd }) {
         <canvas
           ref={canvasRef}
           className="sheet"
-          width={SHEET.width * SCALE}
-          height={SHEET.height * SCALE}
+          width={ART.width}
+          height={ART.height}
         />
         {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
       </div>
@@ -168,7 +166,7 @@ function hintText(match, names, stage, mode) {
 function ScoreBoard({ match, names }) {
   const roundLabel = match.shootout ? '승부차기' : `${Math.min(match.round, 3)} 라운드`
   return (
-    <header className="scoreboard">
+    <header className="scoreboard card">
       {[0, 1].map((p) => (
         <div key={p} className={`player ${match.current === p && match.phase === 'aim' ? 'turn' : ''}`}>
           <span className="dot" style={{ background: COLORS[p].body }} />
