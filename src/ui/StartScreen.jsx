@@ -27,12 +27,12 @@ function SledPicture({ animal }) {
       const ctx = ref.current?.getContext('2d')
       if (!ctx) return
       ctx.imageSmoothingEnabled = false
-      ctx.clearRect(0, 0, 40, 44)
-      drawSled(ctx, { owner: 0, x: 10, y: 15 }, animal, 2)
+      ctx.clearRect(0, 0, 56, 64)
+      drawSled(ctx, { owner: 0, x: 14, y: 20 }, animal, 2)
       if (++tries < 20) timer = setTimeout(draw, 100)
     }
     let timer = setTimeout(draw, 0)
     return () => clearTimeout(timer)
   }, [animal])
-  return <canvas ref={ref} className="menu-art" width={40} height={44} />
+  return <canvas ref={ref} className="menu-art" width={56} height={64} />
 }

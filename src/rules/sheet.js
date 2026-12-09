@@ -13,7 +13,8 @@ export const TARGET = { x: 50, y: 70, rings: [24, 16, 8] }
 export const START = { x: 50, y: 390 }
 
 // 썰매 반지름: 부딪힘 계산에서 썰매는 동그라미로 본다
-export const SLED_RADIUS = 5
+// (캐릭터가 잘 보이게 5 → 8로 키웠다. 그림 크기도 이 숫자를 따라간다)
+export const SLED_RADIUS = 8
 
 // 마찰: 1초마다 줄어드는 속도 (칸/초²)
 export const FRICTION = 30

@@ -32,27 +32,27 @@ export function drawSled(ctx, sled, animal, scale) {
   const c = COLORS[sled.owner]
   const x = Math.round(sled.x * scale)
   const y = Math.round(sled.y * scale)
-  const r = SLED_RADIUS * scale // 10픽셀
+  const r = SLED_RADIUS * scale // 16픽셀
   // 그림자
   ctx.fillStyle = 'rgba(94, 105, 143, 0.35)'
-  ctx.fillRect(x - r + 1, y - r + 4, r * 2, r * 2)
+  ctx.fillRect(x - r + 2, y - r + 6, r * 2, r * 2)
   // 나무 썰매 몸통과 양쪽 날
   ctx.fillStyle = '#4a2e14'
-  ctx.fillRect(x - r - 1, y - r - 2, 3, r * 2 + 4)
-  ctx.fillRect(x + r - 2, y - r - 2, 3, r * 2 + 4)
+  ctx.fillRect(x - r - 2, y - r - 3, 4, r * 2 + 6)
+  ctx.fillRect(x + r - 2, y - r - 3, 4, r * 2 + 6)
   ctx.fillStyle = '#8a5a2b'
-  ctx.fillRect(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2)
+  ctx.fillRect(x - r + 2, y - r + 1, r * 2 - 4, r * 2 - 2)
   ctx.fillStyle = '#b07a43'
-  for (let k = -r + 3; k < r - 1; k += 5) ctx.fillRect(x - r + 2, y + k, r * 2 - 4, 1)
+  for (let k = -r + 4; k < r - 1; k += 6) ctx.fillRect(x - r + 3, y + k, r * 2 - 6, 2)
   // 좌석 (누구 썰매인지 색으로)
   ctx.fillStyle = c.dark
-  ctx.fillRect(x - r + 3, y - 2, r * 2 - 6, 9)
+  ctx.fillRect(x - r + 4, y - 3, r * 2 - 8, 14)
   ctx.fillStyle = c.body
-  ctx.fillRect(x - r + 4, y - 1, r * 2 - 8, 7)
-  // 타고 있는 동물 (32×32 뒷모습): 썰매 위에 앉은 것처럼 조금 위로
+  ctx.fillRect(x - r + 6, y - 1, r * 2 - 12, 10)
+  // 타고 있는 동물 (32×32 뒷모습을 1.5배인 48×48로): 썰매 위에 앉은 것처럼 조금 위로
   const sheet = image('animals')
   const row = Math.max(0, ANIMALS.indexOf(animal))
-  if (sheet) ctx.drawImage(sheet, 0, row * 32, 32, 32, x - 16, y - 26, 32, 32)
+  if (sheet) ctx.drawImage(sheet, 0, row * 32, 32, 32, x - 24, y - 38, 48, 48)
 }
 
 // 조준 표시: 방향 화살표와 힘 게이지
@@ -62,7 +62,7 @@ function drawAim(ctx, aim, scale) {
   const dx = Math.sin(rad)
   const dy = -Math.cos(rad)
   // 화살표 몸통: 점을 이어 찍어서 픽셀 느낌으로
-  for (let d = SLED_RADIUS + 10; d < 44; d += 2) {
+  for (let d = SLED_RADIUS + 14; d < 50; d += 2) {
     const px = Math.round((START.x + dx * d) * scale)
     const py = Math.round((START.y + dy * d) * scale)
     ctx.fillStyle = c.dark
@@ -71,8 +71,8 @@ function drawAim(ctx, aim, scale) {
     ctx.fillRect(px - 1, py - 1, 2, 2)
   }
   // 화살촉
-  const tipX = (START.x + dx * 48) * scale
-  const tipY = (START.y + dy * 48) * scale
+  const tipX = (START.x + dx * 54) * scale
+  const tipY = (START.y + dy * 54) * scale
   ctx.fillStyle = c.body
   ctx.strokeStyle = c.dark
   ctx.lineWidth = 2
@@ -88,7 +88,7 @@ function drawAim(ctx, aim, scale) {
   if (aim.stage === 'power') {
     const gw = 5 * scale
     const gh = 44 * scale
-    const gx = (START.x + 16) * scale
+    const gx = (START.x + 20) * scale
     const gy = (START.y + SLED_RADIUS) * scale - gh
     ctx.fillStyle = '#3f3392'
     ctx.fillRect(gx - 2, gy - 2, gw + 4, gh + 4)

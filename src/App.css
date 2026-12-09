@@ -154,7 +154,7 @@ body {
   letter-spacing: 0.04em;
   text-align: center;
 }
-.menu-art { image-rendering: pixelated; width: 120px; height: 132px; }
+.menu-art { image-rendering: pixelated; width: 126px; height: 144px; }
 .menu-text { margin: 0 0 6px; color: var(--cream); text-shadow: 0 2px 0 var(--purple-dark); text-align: center; line-height: 1.6; font-size: 16px; font-weight: 700; }
 .btn {
   width: 230px;
