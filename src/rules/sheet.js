@@ -7,8 +7,9 @@
 export const SHEET = { width: 100, height: 420 }
 
 // 과녁: 중심 위치와 원 반지름 (바깥 → 안). 바깥 원 안에 들어와야 "과녁 안"이다
-// (넓게 하려고 24·16·8 → 32·21·10으로 키웠다. 배경 그림 scripts/make_art.py 도 같이 바꿔야 한다)
-export const TARGET = { x: 50, y: 70, rings: [32, 21, 10] }
+// 바깥 원 반지름 = 얼음판 너비의 절반(50): 얼음 길목 양쪽 벽에 꼭 맞는다
+// (배경 그림 scripts/make_art.py 도 같이 바꿔야 한다)
+export const TARGET = { x: 50, y: 70, rings: [50, 33, 16] }
 
 // 썰매가 출발하는 자리
 export const START = { x: 50, y: 390 }

@@ -69,8 +69,8 @@ def board():
         d.rectangle([x + 1, oy + 1, x + 3, oy + 1], fill='#7d88b5')
     # 과녁: 얼음 위에 그린 원 (맵의 라벤더·분홍)
     cx, cy = ox + 50 * S, oy + 70 * S
-    # 원 크기는 src/rules/sheet.js 의 TARGET.rings 와 같아야 한다 (32, 21, 10)
-    for r, c in [(32, LAVENDER), (30.5, SNOW), (21, '#e8a0b0'), (19.5, SNOW), (10, '#d36f86')]:
+    # 원 크기는 src/rules/sheet.js 의 TARGET.rings 와 같아야 한다 (50, 33, 16)
+    for r, c in [(50, LAVENDER), (48.5, SNOW), (33, '#e8a0b0'), (31.5, SNOW), (16, '#d36f86')]:
         d.ellipse([cx - r * S, cy - r * S, cx + r * S, cy + r * S], fill=c)
     d.rectangle([cx - 2, cy - 2, cx + 2, cy + 2], fill='#fef7f4')
     # 출발 줄
