@@ -3,9 +3,9 @@
 import { MAX_ANGLE } from '../rules/sheet.js'
 
 // 화살표 한 번 왕복 시간: -25° → 25° → -25°
-const ANGLE_PERIOD = 1600
+export const ANGLE_PERIOD = 1600
 // 게이지 한 번 왕복 시간: 0 → 1 → 0
-const POWER_PERIOD = 1200
+export const POWER_PERIOD = 1200
 
 // 0 → 1 → 0으로 오가는 값 (period마다 되풀이)
 function triangle(ms, period) {

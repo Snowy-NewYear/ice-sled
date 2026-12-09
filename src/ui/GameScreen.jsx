@@ -6,12 +6,24 @@ import { useRef, useState } from 'react'
 import { createMatch, throwSled, finishThrow, nextRound } from '../rules/match.js'
 import { step, isSettled } from '../rules/physics.js'
 import { SHEET, DT } from '../rules/sheet.js'
-import { swingAngle, swingPower } from './swing.js'
+import { chooseShot } from '../rules/bot.js'
+import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
 import { drawSheet, COLORS } from './drawSheet.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 
 // 캔버스에서 1칸을 몇 픽셀로 그릴지 (작게 그려서 크게 늘리면 픽셀아트처럼 보인다)
 const SCALE = 2
+// 컴퓨터 차례: 화살표·게이지를 적어도 이만큼(ms) 흔든 다음 멈춘다 (사람처럼 보이게)
+const BOT_MIN_WAIT = 800
+// 경기가 끝나면 마지막 라운드 결과를 이만큼(ms) 보여 준 뒤 결과 화면으로
+const END_DELAY = 1500
+
+// base, base+period, base+2*period … 중에서 min 이상인 첫 시각 (화살표가 같은 값으로 돌아오는 때)
+function nextTime(base, period, min) {
+  let t = base
+  while (t < min) t += period
+  return t
+}
 
 export default function GameScreen({ mode, names, onEnd }) {
   // 경기 상태 (점수판·안내 글을 다시 그릴 때 쓴다)
@@ -24,7 +36,10 @@ export default function GameScreen({ mode, names, onEnd }) {
     stageStart: performance.now(), // 지금 조준 단계가 시작된 시각
     angle: 0, // 고정한 각도
     acc: 0, // 아직 계산하지 않고 쌓인 시간(초)
+    bot: null, // 컴퓨터가 고른 샷과 멈출 시각 { shot, angleAt, powerAt }
   })
+  // 지금 컴퓨터 차례인지
+  const isBotTurn = (m) => mode === 'computer' && m.current === 1 && m.phase === 'aim'
   const canvasRef = useRef(null)
   // 안내 글에 보여 줄 조준 단계 (ref의 stage와 같은 값. 바뀔 때 화면을 다시 그리기 위해 따로 둔다)
   const [stageView, setStageView] = useState('angle')
@@ -44,7 +59,7 @@ export default function GameScreen({ mode, names, onEnd }) {
     g.sleds = next.sleds
     g.match = next
     setMatch(next)
-    if (next.phase === 'matchOver') onEnd?.(next)
+    if (next.phase === 'matchOver') setTimeout(() => onEnd?.(next), END_DELAY)
   }
 
   // 매 프레임: 움직이는 썰매 계산 + 얼음판 그리기
@@ -61,6 +76,28 @@ export default function GameScreen({ mode, names, onEnd }) {
           update(finishThrow(g.match, g.sleds))
           break
         }
+      }
+    }
+    // 컴퓨터 차례: 샷을 고르고, 화살표·게이지가 그 값에 왔을 때 멈춘다
+    if (isBotTurn(g.match) && g.stage) {
+      if (!g.bot) {
+        const shot = chooseShot(g.match)
+        g.bot = {
+          shot,
+          angleAt: nextTime(timeForAngle(shot.angle), ANGLE_PERIOD, BOT_MIN_WAIT),
+          powerAt: nextTime(timeForPower(shot.power), POWER_PERIOD, BOT_MIN_WAIT),
+        }
+      }
+      const t = now - g.stageStart
+      if (g.stage === 'angle' && t >= g.bot.angleAt) {
+        g.angle = g.bot.shot.angle
+        setStage('power')
+      } else if (g.stage === 'power' && t >= g.bot.powerAt) {
+        const shot = g.bot.shot
+        g.bot = null
+        setStage(null)
+        g.acc = 0
+        update(throwSled(g.match, shot))
       }
     }
     const canvas = canvasRef.current
@@ -84,6 +121,7 @@ export default function GameScreen({ mode, names, onEnd }) {
     const m = g.match
     if (m.phase === 'roundOver') return update(nextRound(m))
     if (m.phase !== 'aim' || !g.stage) return // 움직이는 중에는 무시 (연타 방지)
+    if (isBotTurn(m)) return // 컴퓨터 차례에는 무시
     const t = performance.now() - g.stageStart
     if (g.stage === 'angle') {
       g.angle = swingAngle(t)
@@ -119,6 +157,7 @@ function hintText(match, names, stage, mode) {
   if (match.phase === 'moving') return '쓩~'
   if (match.phase === 'roundOver') return '화면을 누르면 다음 라운드'
   if (match.phase === 'matchOver') return ''
+  if (mode === 'computer' && match.current === 1) return '컴퓨터가 조준하는 중…'
   const turn = mode === 'friend' ? `${who} 차례 · ` : ''
   return stage === 'power' ? `${turn}게이지를 보고 탭! (힘)` : `${turn}화살표를 보고 탭! (방향)`
 }

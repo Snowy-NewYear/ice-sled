@@ -87,3 +87,57 @@ body {
 }
 
 .hint { margin: 0 0 12px; color: #fff3d6; font-size: 15px; font-weight: 700; min-height: 22px; text-align: center; }
+
+/* 시작·결과 화면: 가운데 두루마리 종이 */
+.menu {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  box-sizing: border-box;
+}
+/* 갈색 현판 제목 */
+.plaque {
+  margin: 0 0 8px;
+  background: #6b4423;
+  color: #fff3d6;
+  border: 4px solid #d4a640;
+  padding: 10px 26px;
+  font-size: 30px;
+  font-weight: 900;
+  border-radius: 4px;
+  box-shadow: 0 5px 0 #3b2a1a;
+}
+.menu-text { margin: 0 0 8px; color: #fff3d6; text-align: center; line-height: 1.6; font-size: 16px; }
+.btn {
+  width: 220px;
+  padding: 12px 0;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: #3b2a1a;
+  background: #f3e3c3;
+  border: 3px solid #d4a640;
+  outline: 3px solid #6b4423;
+  border-radius: 4px;
+  box-shadow: 0 4px 0 #3b2a1a;
+  cursor: pointer;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #3b2a1a; }
+.btn-sub { background: #d9c7a3; font-size: 15px; }
+/* 라운드별 결과 표 */
+.rounds {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 10px 16px;
+  width: 220px;
+  background: #f3e3c3;
+  border: 3px solid #d4a640;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.rounds li { display: flex; justify-content: space-between; padding: 3px 0; font-size: 15px; }
+.rounds li + li { border-top: 1px dashed #b08a4a; }
