@@ -1,0 +1,44 @@
+# GitHub Pages 자동 배포
+# main에 새 커밋이 올라오면: 테스트 → 빌드 → GitHub Pages(플레이 링크)에 올린다.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # GitHub 웹에서 직접 다시 실행할 수도 있게 한다
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 배포가 겹치면 먼저 시작한 것은 취소한다
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install # 부품 설치 (npm ci는 윈도우에서 만든 lock 파일을 리눅스에서 거부해서 install을 쓴다)
+      - run: npm test # 규칙 테스트가 하나라도 실패하면 배포하지 않는다
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
