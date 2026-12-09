@@ -29,10 +29,6 @@ jobs:
       - run: npm install # 부품 설치 (npm ci는 윈도우에서 만든 lock 파일을 리눅스에서 거부해서 install을 쓴다)
       - run: npm test # 규칙 테스트가 하나라도 실패하면 배포하지 않는다
       - run: npm run build
-      # GitHub Pages가 아직 켜져 있지 않으면 켜 본다 (저장소 설정 권한이 없으면 실패할 수 있다)
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
