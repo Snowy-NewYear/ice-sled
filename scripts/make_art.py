@@ -7,7 +7,7 @@
 # 필요한 것: python3 + Pillow + numpy
 #
 # 만드는 그림
-#   board.png   — 얼음판 전체 배경: 연못 얼음, 옆벽(눈 덮인 돌·갈대), 위쪽 깨진 얼음 물, 과녁, 바깥 소나무·매화
+#   board.png   — 얼음판 전체 배경: 연못 얼음, 옆벽(눈 덮인 돌), 위쪽 깨진 얼음 물, 과녁, 바깥 눈밭(장식 없음)
 #   animals.png — 마을 동물 12마리의 뒷모습 (32×32씩 세로로 한 줄에 하나)
 #                 줄 순서는 src/net/character.js 의 ANIMALS 와 같아야 한다
 import os
@@ -80,13 +80,6 @@ def board():
     img = Image.new('RGBA', (W, H), SNOW)
     d = ImageDraw.Draw(img)
     ox, oy = PAD_X, PAD_TOP
-    # 바깥 눈밭: 눈 덮인 소나무와 매화
-    trees = [load(f'pond/o_pine{i}.png') for i in range(4)] + [load('pond/o_plum.png')]
-    for y in range(-30, H, 90):
-        for side in (0, 1):
-            t = random.choice(trees)
-            x = random.randint(-45, PAD_X - 65) if side == 0 else W - PAD_X + random.randint(-10, 25)
-            img.alpha_composite(t, (x, y + random.randint(-12, 12)))
     # 눈밭의 얼룩 (맵 눈밭처럼 연보라 점들)
     for _ in range(260):
         x, y = random.randrange(0, W, 2), random.randrange(0, H, 2)
@@ -161,15 +154,11 @@ def board():
     # 출발 줄
     for x in range(ox + 20 * S, ox + 80 * S, 6):  # 점선
         d.rectangle([x, oy + 398 * S, x + 3, oy + 398 * S + 1], fill=SPARKLE)
-    # 옆벽·아래벽: 눈 덮인 돌 둑 (맞으면 튕기는 곳) + 갈대
+    # 옆벽·아래벽: 눈 덮인 돌 둑 (맞으면 튕기는 곳)
     rocks = [load(f'pond/o_rock{i}.png') for i in range(27)]
-    reeds = [load(f'pond/o_reed{i}.png') for i in range(22)]
     for y in range(oy - 4, oy + SH, 12):
         img.alpha_composite(random.choice(rocks), (ox - 20 + random.randint(-2, 1), y))
         img.alpha_composite(random.choice(rocks), (ox + SW - 4 + random.randint(-1, 2), y))
-    for y in range(oy + 10, oy + SH - 40, 75):
-        img.alpha_composite(random.choice(reeds), (ox - 46, y))
-        img.alpha_composite(random.choice(reeds), (ox + SW + 4, y + 35))
     for x in range(ox - 14, ox + SW, 18):
         img.alpha_composite(random.choice(rocks), (x, oy + SH - 6))
     img.save(os.path.join(OUT, 'board.png'))
