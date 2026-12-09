@@ -134,6 +134,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
     }
   }
 
+  const hint = hintText(match, names, stageView, mode) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <div className="game" onPointerDown={handleTap}>
       <ScoreBoard match={match} names={names} />
@@ -142,11 +143,11 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
           ref={canvasRef}
           className="sheet"
           width={ART.width}
-          height={ART.height}
+          height={ART.viewHeight}
         />
         {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
       </div>
-      <p className="hint">{hintText(match, names, stageView, mode)}</p>
+      {hint && <p className="hint">{hint}</p>}
     </div>
   )
 }

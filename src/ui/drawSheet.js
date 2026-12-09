@@ -6,7 +6,8 @@ import { START, SLED_RADIUS } from '../rules/sheet.js'
 import { ANIMALS } from '../net/character.js'
 
 // 배경 그림의 크기와 얼음판 위치 (scripts/make_art.py 와 같아야 한다)
-export const ART = { width: 340, height: 900, padX: 70, padTop: 30, scale: 2 }
+// viewTop, viewHeight: 화면에 보여 줄 부분. 얼음판 위아래의 남는 눈밭을 잘라서 얼음판을 크게 보여 준다
+export const ART = { width: 340, height: 900, padX: 70, padTop: 30, scale: 2, viewTop: 22, viewHeight: 858 }
 
 // 플레이어 색 (썰매 좌석, 화살표, 점수판): 0 = 빨강(나), 1 = 파랑(상대)
 export const COLORS = [
@@ -82,18 +83,20 @@ function drawAim(ctx, aim, scale) {
   ctx.closePath()
   ctx.fill()
   ctx.stroke()
-  // 힘 게이지: 출발 자리 아래 가로 막대 (힘 단계에서만 보인다). 맵 카드처럼 크림색 + 남보라 테두리
+  // 힘 게이지: 썰매 오른쪽 세로 막대 (힘 단계에서만 보인다). 아래에서 위로 찬다.
+  // 맵 카드처럼 크림색 + 남보라 테두리
   if (aim.stage === 'power') {
-    const gx = 20 * scale
-    const gy = (START.y + SLED_RADIUS + 7) * scale
-    const gw = 60 * scale
-    const gh = 6 * scale
+    const gw = 5 * scale
+    const gh = 44 * scale
+    const gx = (START.x + 16) * scale
+    const gy = (START.y + SLED_RADIUS) * scale - gh
     ctx.fillStyle = '#3f3392'
     ctx.fillRect(gx - 2, gy - 2, gw + 4, gh + 4)
     ctx.fillStyle = '#fff6e6'
     ctx.fillRect(gx, gy, gw, gh)
+    const filled = Math.round(gh * aim.power)
     ctx.fillStyle = aim.power > 0.85 ? '#d36f86' : '#f2b552'
-    ctx.fillRect(gx, gy, Math.round(gw * aim.power), gh)
+    ctx.fillRect(gx, gy + gh - filled, gw, filled)
   }
 }
 
@@ -103,6 +106,8 @@ function drawAim(ctx, aim, scale) {
 export function drawSheet(ctx, { sleds, aim, animals }) {
   const { scale, padX, padTop } = ART
   ctx.imageSmoothingEnabled = false
+  ctx.save()
+  ctx.translate(0, -ART.viewTop) // 보여 줄 부분만 캔버스에 들어오게 위로 올린다
   const board = image('board')
   if (board) ctx.drawImage(board, 0, 0)
   else {
@@ -117,5 +122,6 @@ export function drawSheet(ctx, { sleds, aim, animals }) {
   list.sort((a, b) => a.y - b.y)
   if (aim) drawAim(ctx, aim, scale)
   for (const s of list) drawSled(ctx, s, animals[s.owner], scale)
+  ctx.restore()
   ctx.restore()
 }
