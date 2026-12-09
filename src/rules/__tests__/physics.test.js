@@ -70,8 +70,8 @@ test('step은 입력 배열을 바꾸지 않는다', () => {
   expect(before).toEqual(copy)
 })
 
-test('과녁 안 판정은 바깥 원(반지름 24)까지', () => {
+test('과녁 안 판정은 바깥 원(반지름 32)까지', () => {
   expect(inTarget({ x: 50, y: 70 })).toBe(true)
-  expect(inTarget({ x: 50, y: 94 })).toBe(true)
-  expect(inTarget({ x: 50, y: 95 })).toBe(false)
+  expect(inTarget({ x: 50, y: 102 })).toBe(true)
+  expect(inTarget({ x: 50, y: 103 })).toBe(false)
 })
