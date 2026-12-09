@@ -6,10 +6,12 @@
 import { launch, simulate } from './physics.js'
 import { inTarget, distanceToCenter, MAX_ANGLE, TARGET } from './sheet.js'
 
-// 미리 던져 볼 후보: 각도 1° 간격, 힘 0.5 ~ 1을 0.02 간격 (그보다 약하면 과녁까지 못 간다)
-const ANGLE_STEP = 1
+// 미리 던져 볼 후보 (두 번에 나눠 찾는다. 한 번에 촘촘히 다 해 보면 폰에서 화면이 멈춘다)
+//  1) 넓게: 각도 2.5° 간격, 힘 0.5 ~ 1을 0.05 간격 (그보다 약하면 과녁까지 못 간다)
+//  2) 좁게: 1)에서 가장 좋은 샷 둘레를 각도 0.5°, 힘 0.01 간격으로
+const COARSE = { angleStep: 2.5, powerStep: 0.05 }
+const FINE = { angleStep: 0.5, powerStep: 0.01, angleSpan: 1.25, powerSpan: 0.025 }
 const POWER_MIN = 0.5
-const POWER_STEP = 0.02
 
 // 빗나감 크기 (한 가지 실력): 각도 ±2°, 힘 ±0.03
 const ANGLE_MISS = 4
@@ -37,21 +39,34 @@ function score(sleds, me) {
   return 0
 }
 
+// 각도·힘 범위 안의 후보를 모두 던져 보고 가장 좋은 샷과 점수를 돌려준다
+function search(state, me, angles, powers, best) {
+  for (let angle = angles[0]; angle <= angles[1] + 1e-9; angle += angles[2]) {
+    for (let power = powers[0]; power <= powers[1] + 1e-9; power += powers[2]) {
+      const shot = {
+        angle: clamp(angle, -MAX_ANGLE, MAX_ANGLE),
+        power: clamp(power, 0, 1),
+      }
+      const s = score(simulate([...state.sleds, launch(me, shot, 'try')]), me)
+      if (s > best.score) best = { shot, score: s }
+    }
+  }
+  return best
+}
+
 // 컴퓨터(state.current)가 던질 샷 { angle, power }을 고른다
 export function chooseShot(state, random = Math.random) {
   const me = state.current
-  let best = { angle: 0, power: 0.8 }
-  let bestScore = -Infinity
-  for (let angle = -MAX_ANGLE; angle <= MAX_ANGLE; angle += ANGLE_STEP) {
-    for (let power = POWER_MIN; power <= 1 + 1e-9; power += POWER_STEP) {
-      const result = simulate([...state.sleds, launch(me, { angle, power }, 'try')])
-      const s = score(result, me)
-      if (s > bestScore) {
-        bestScore = s
-        best = { angle, power }
-      }
-    }
-  }
+  // 1) 넓게 찾기
+  let found = search(state, me,
+    [-MAX_ANGLE, MAX_ANGLE, COARSE.angleStep], [POWER_MIN, 1, COARSE.powerStep],
+    { shot: { angle: 0, power: 0.8 }, score: -Infinity })
+  // 2) 가장 좋은 샷 둘레를 좁게 찾기
+  const { angle: a, power: p } = found.shot
+  found = search(state, me,
+    [a - FINE.angleSpan, a + FINE.angleSpan, FINE.angleStep],
+    [p - FINE.powerSpan, p + FINE.powerSpan, FINE.powerStep], found)
+  const best = found.shot
   // 사람처럼 약간 빗나가게: random()이 0.5면 빗나감 0
   return {
     angle: clamp(best.angle + (random() - 0.5) * ANGLE_MISS, -MAX_ANGLE, MAX_ANGLE),

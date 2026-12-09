@@ -87,6 +87,8 @@ export default function GameScreen({ mode, names, onEnd }) {
           angleAt: nextTime(timeForAngle(shot.angle), ANGLE_PERIOD, BOT_MIN_WAIT),
           powerAt: nextTime(timeForPower(shot.power), POWER_PERIOD, BOT_MIN_WAIT),
         }
+        // 샷을 고르는 데 걸린 시간만큼 화살표가 건너뛰지 않게, 흔들기를 지금부터 다시 시작한다
+        g.stageStart = performance.now()
       }
       const t = now - g.stageStart
       if (g.stage === 'angle' && t >= g.bot.angleAt) {

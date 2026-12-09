@@ -41,3 +41,17 @@ test('빗나감이 있다', () => {
   const state = botTurn()
   expect(chooseShot(state, () => 0)).not.toEqual(chooseShot(state, () => 1))
 })
+
+test('얼음판에 썰매가 많아도 빨리 고른다 (폰에서 화면이 멈추지 않게)', () => {
+  const sleds = [
+    { id: '0-1', owner: 0, x: 50, y: 70, vx: 0, vy: 0 },
+    { id: '1-2', owner: 1, x: 40, y: 150, vx: 0, vy: 0 },
+    { id: '0-3', owner: 0, x: 60, y: 200, vx: 0, vy: 0 },
+    { id: '1-4', owner: 1, x: 55, y: 85, vx: 0, vy: 0 },
+    { id: '0-5', owner: 0, x: 45, y: 60, vx: 0, vy: 0 },
+  ]
+  const state = botTurn(sleds)
+  const t0 = performance.now()
+  chooseShot(state, NO_MISS)
+  expect(performance.now() - t0).toBeLessThan(250)
+})
