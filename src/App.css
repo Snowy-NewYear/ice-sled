@@ -85,14 +85,60 @@ body {
   display: flex;
   justify-content: center;
 }
-.sheet {
+.sheet3d {
+  /* 3D 얼음판: 점수판과 안내 글 사이를 꽉 채운다 */
+  width: 100%;
   height: 100%;
-  max-width: 100%;
-  aspect-ratio: 340 / 858;
-  object-fit: contain;
-  image-rendering: pixelated;
+  display: block;
   border-radius: 10px;
   box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--tan), 0 6px 0 3px var(--tan-dark);
+  touch-action: none;
+}
+.no-webgl {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 14px 18px;
+  font-weight: 700;
+}
+
+/* 힘 게이지: 오른쪽 아래 세로 막대. 분홍 선 = 과녁 정중앙에 멈추는 힘 */
+.gauge {
+  position: absolute;
+  right: 18px;
+  bottom: 70px;
+  width: 22px;
+  height: 38%;
+  background: var(--cream);
+  border: 4px solid #3f3392;
+  pointer-events: none;
+}
+.gauge-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  background: #f2b552;
+}
+.gauge-guide {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  height: 4px;
+  margin-bottom: -2px;
+  background: #d36f86;
+}
+.gauge-guide span {
+  position: absolute;
+  right: 34px;
+  top: -10px;
+  color: var(--cream);
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #3f3392;
 }
 
 /* 라운드 결과 알림: 남보라 픽셀 띠 */

@@ -85,7 +85,13 @@ export function createScene3d(canvas, { animals }) {
   }
 
   // 동물 그림 (한 줄 = 동물 하나, 칸 0~3 = 뒷모습 걷기)
-  const animalSheet = pixelTexture(loader.load('art/animals.png'))
+  // 썰매마다 쓰는 동물 그림은 원본을 함께 쓴다. 원본을 다 불러온 뒤에 "GPU에 올려라" 표시를 붙여야 보인다
+  const riderTextures = new Set()
+  let animalsLoaded = false
+  const animalSheet = pixelTexture(loader.load('art/animals.png', () => {
+    animalsLoaded = true
+    for (const t of riderTextures) t.needsUpdate = true
+  }))
 
   // 썰매 하나 (나무 몸통 + 양쪽 날 + 주인 색 좌석 + 동물 그림판)
   function makeSled(owner) {
@@ -101,7 +107,12 @@ export function createScene3d(canvas, { animals }) {
     const seat = box(SLED_RADIUS * 1.1, 1, 6, COLORS[owner].body)
     seat.position.set(0, 3, 1)
     group.add(seat)
-    const texture = animalSheet.clone()
+    // 그림 원본(source)은 함께 쓰고, 보여 줄 칸만 썰매마다 따로 정한다
+    // (clone()은 그림을 다 불러오기 전에 "다시 올려라" 표시를 붙여 경고가 난다)
+    const texture = pixelTexture(new THREE.Texture())
+    texture.source = animalSheet.source
+    riderTextures.add(texture)
+    if (animalsLoaded) texture.needsUpdate = true
     texture.repeat.set(1 / 4, 1 / ANIMALS.length)
     const row = Math.max(0, ANIMALS.indexOf(animals[owner]))
     texture.offset.set(0, 1 - (row + 1) / ANIMALS.length)
@@ -191,6 +202,7 @@ export function createScene3d(canvas, { animals }) {
       o.geometry?.dispose()
       o.material?.dispose()
     })
+    riderTextures.delete(group.userData.texture)
     group.userData.texture?.dispose()
   }
 
