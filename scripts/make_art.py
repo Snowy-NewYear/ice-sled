@@ -8,7 +8,7 @@
 #
 # 만드는 그림
 #   board.png   — 얼음판 전체 배경: 연못 얼음, 옆벽(얇은 선), 위쪽 깨진 얼음 물, 과녁, 바깥 눈밭(장식 없음)
-#   animals.png — 마을 동물 12마리의 뒷모습 (32×32씩 세로로 한 줄에 하나)
+#   animals.png — 마을 동물 12마리의 뒷모습 걷기 4장 (32×32, 한 줄에 동물 하나, 칸 0~3 = 걷기 그림)
 #                 줄 순서는 src/net/character.js 의 ANIMALS 와 같아야 한다
 import os
 import random
@@ -163,11 +163,12 @@ def board():
 
 
 def animals():
-    sheet = Image.new('RGBA', (32, 32 * len(ANIMALS)), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (32 * 4, 32 * len(ANIMALS)), (0, 0, 0, 0))
     for i, a in enumerate(ANIMALS):
         walk = load(f'chars/characters/{a}/{a}_walk_sheet_128x128.png')
-        # 걷기 그림의 줄 순서: 앞, 왼쪽, 오른쪽, 뒤 → 4번째 줄 첫 그림이 뒷모습
-        sheet.alpha_composite(walk.crop((0, 96, 32, 128)), (0, 32 * i))
+        # 걷기 그림의 줄 순서: 앞, 왼쪽, 오른쪽, 뒤 → 4번째 줄이 뒷모습 걷기 4장 (박차기 동작에 쓴다)
+        for k in range(4):
+            sheet.alpha_composite(walk.crop((32 * k, 96, 32 * k + 32, 128)), (32 * k, 32 * i))
     sheet.save(os.path.join(OUT, 'animals.png'))
 
 
