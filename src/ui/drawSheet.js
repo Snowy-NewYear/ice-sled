@@ -7,7 +7,7 @@ import { ANIMALS } from '../net/character.js'
 
 // 배경 그림의 크기와 얼음판 위치 (scripts/make_art.py 와 같아야 한다)
 // viewTop, viewHeight: 화면에 보여 줄 부분. 얼음판 위아래의 남는 눈밭을 잘라서 얼음판을 크게 보여 준다
-export const ART = { width: 340, height: 900, padX: 70, padTop: 30, scale: 2, viewTop: 22, viewHeight: 858 }
+export const ART = { width: 340, height: 1220, padX: 70, padTop: 30, scale: 2, viewTop: 22, viewHeight: 1178 }
 
 // 플레이어 색 (썰매 좌석, 화살표, 점수판): 0 = 빨강(나), 1 = 파랑(상대)
 export const COLORS = [

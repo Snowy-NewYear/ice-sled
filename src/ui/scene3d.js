@@ -7,8 +7,8 @@ import { ANIMALS } from '../net/character.js'
 import { COLORS } from './drawSheet.js'
 import { tiltFor } from './camera.js'
 
-// 배경 그림 board.png: 340×900 픽셀 = 170×450칸. 얼음 왼쪽 위(규칙 0,0)가 그림의 (35칸, 15칸)
-const BOARD = { width: 170, height: 450, left: 35, top: 15 }
+// 배경 그림 board.png: 340×1220 픽셀 = 170×610칸. 얼음 왼쪽 위(규칙 0,0)가 그림의 (35칸, 15칸)
+const BOARD = { width: 170, height: 610, left: 35, top: 15 }
 const CHAR_SIZE = 18 // 동물 그림판 크기 (칸)
 const ARROW = { from: 14, to: 120, gap: 4 } // 조준 점선: 출발점에서 몇 칸부터 몇 칸까지
 const SNOW = '#f6ecef'

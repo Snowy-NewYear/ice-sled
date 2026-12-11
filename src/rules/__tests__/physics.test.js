@@ -1,7 +1,7 @@
 // 썰매 움직임(physics.js)과 얼음판 숫자(sheet.js) 자동 검사
 import { test, expect } from 'vitest'
 import { launch, step, isSettled } from '../physics.js'
-import { SLED_RADIUS, SHEET, MAX_SPEED, inTarget } from '../sheet.js'
+import { SLED_RADIUS, SHEET, MAX_SPEED, START, inTarget } from '../sheet.js'
 
 // 정해진 시간(초)만큼 step을 반복한다. 매 걸음 결과를 기록해서 돌려준다
 function run(sleds, seconds) {
@@ -21,7 +21,7 @@ test('곧게 던지면 계산한 거리만큼 가서 멈춘다', () => {
   const { final } = run([launch(0, { angle: 0, power: 0.6 }, 'a')], 10)
   expect(final).toHaveLength(1)
   expect(final[0].x).toBeCloseTo(50, 5)
-  expect(Math.abs(final[0].y - (390 - (0.6 * 170) ** 2 / 60))).toBeLessThan(1)
+  expect(Math.abs(final[0].y - (START.y - (0.6 * MAX_SPEED) ** 2 / 60))).toBeLessThan(1)
   expect(isSettled(final)).toBe(true)
 })
 
@@ -51,7 +51,7 @@ test('벽에 튕기면 속도가 줄어든다', () => {
 })
 
 test('아래벽에서도 튕긴다', () => {
-  const { final } = run([sled({ x: 50, y: 400, vy: 60 })], 1)
+  const { final } = run([sled({ x: 50, y: SHEET.height - 20, vy: 60 })], 1) // 아래벽 20칸 앞에서 아래로
   expect(final).toHaveLength(1)
   expect(final[0].y).toBeLessThanOrEqual(SHEET.height - SLED_RADIUS)
   expect(final[0].vy).toBeLessThanOrEqual(0)

@@ -25,7 +25,8 @@ os.makedirs(OUT, exist_ok=True)
 
 # ── 크기: src/ui/drawSheet.js 의 ART 와 같아야 한다 ──
 S = 2                       # 1칸 = 2픽셀
-SW, SH = 100 * S, 420 * S   # 얼음판 (게임 칸 100×420)
+SW, SH = 100 * S, 580 * S   # 얼음판 (게임 칸 100×580, src/rules/sheet.js 의 SHEET)
+START_Y = 550               # 출발점 (src/rules/sheet.js 의 START.y)
 PAD_X, PAD_TOP, PAD_BOTTOM = 70, 30, 30
 W, H = SW + PAD_X * 2, SH + PAD_TOP + PAD_BOTTOM
 
@@ -153,7 +154,7 @@ def board():
         d.line([x, y, x + random.randint(5, 12), y], fill='#7d88b5')
     # 출발 줄
     for x in range(ox + 20 * S, ox + 80 * S, 6):  # 점선
-        d.rectangle([x, oy + 398 * S, x + 3, oy + 398 * S + 1], fill=SPARKLE)
+        d.rectangle([x, oy + (START_Y + 8) * S, x + 3, oy + (START_Y + 8) * S + 1], fill=SPARKLE)
     # 옆벽·아래벽: 얇은 선 (맞으면 튕기는 곳). 바깥 눈밭에는 아무것도 두지 않는다
     left, right, bottom = ox - 2, ox + SW + 1, oy + SH + 1
     d.rectangle([left, oy, left + 1, bottom + 1], fill=LAVENDER_DARK)

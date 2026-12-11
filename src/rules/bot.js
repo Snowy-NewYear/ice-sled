@@ -13,11 +13,11 @@ const COARSE = { angleStep: 2.5, powerStep: 0.05 }
 const FINE = { angleStep: 0.5, powerStep: 0.01, angleSpan: 1.25, powerSpan: 0.025 }
 const POWER_MIN = 0.5
 
-// 빗나감 크기 (한 가지 실력): 각도 ±10°, 힘 ±0.15
-// ("컴퓨터가 너무 잘한다"는 피드백으로 두 번 키웠다: ±2°·±0.03 → ±5°·±0.08 → 지금.
-//  빈 얼음판에서 과녁에 넣는 비율 약 40%)
-const ANGLE_MISS = 20
-const POWER_MISS = 0.3
+// 빗나감 크기 (한 가지 실력): 각도 ±6°, 힘 ±0.09
+// ("컴퓨터가 너무 잘한다"는 피드백으로 ±2°·±0.03 → ±5°·±0.08 → ±10°·±0.15로 키웠고,
+//  얼음길을 1.5배 늘린 뒤 같은 실력(빈 얼음판에서 과녁에 넣는 비율 약 40%)이 되게 줄였다)
+const ANGLE_MISS = 12
+const POWER_MISS = 0.18
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
 

@@ -4,7 +4,8 @@
 // 이 파일은 화면을 모른다. 2단계에서 서버도 같은 숫자를 쓴다.
 
 // 얼음판 크기: 세로로 긴 판
-export const SHEET = { width: 100, height: 420 }
+// (3D 시점으로 바꾼 뒤 420 → 580으로 늘렸다. 과녁까지 거리 320 → 480칸)
+export const SHEET = { width: 100, height: 580 }
 
 // 과녁: 중심 위치와 원 반지름 (바깥 → 안). 바깥 원 안에 들어와야 "과녁 안"이다
 // 바깥 원 반지름 = 얼음판 너비의 절반(50): 얼음 길목 양쪽 벽에 꼭 맞는다
@@ -12,7 +13,7 @@ export const SHEET = { width: 100, height: 420 }
 export const TARGET = { x: 50, y: 70, rings: [50, 33, 16] }
 
 // 썰매가 출발하는 자리
-export const START = { x: 50, y: 390 }
+export const START = { x: 50, y: 550 }
 
 // 썰매 반지름: 부딪힘 계산에서 썰매는 동그라미로 본다
 // (캐릭터가 잘 보이게 5 → 8로 키웠다. 그림 크기도 이 숫자를 따라간다)
@@ -22,7 +23,8 @@ export const SLED_RADIUS = 8
 export const FRICTION = 30
 
 // 힘을 가장 세게(1) 줬을 때의 속도 (칸/초). 곧게 최대로 던지면 위쪽 끝을 넘어 떨어진다
-export const MAX_SPEED = 170
+// (얼음길을 1.5배 늘리면서 170 → 208. 미끄러지는 거리는 속도의 제곱에 비례하므로 √1.5배)
+export const MAX_SPEED = 208
 
 // 벽에 튕길 때 남는 속도 비율 (0.7 = 70%만 남는다)
 export const WALL_BOUNCE = 0.7

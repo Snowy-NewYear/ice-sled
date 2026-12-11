@@ -23,7 +23,7 @@ test('부드럽게 섞기: 0~1 밖은 자르고 가운데는 0.5', () => {
 
 test('길 훑기는 끝에서 출발점 등 뒤 시점이 된다', () => {
   expect(flyView(1)).toEqual(behindView(START.x, START.y))
-  expect(flyView(0)).toEqual({ pos: [50, 120, 470], look: [50, 0, 300] })
+  expect(flyView(0)).toEqual({ pos: [50, 120, START.y + 80], look: [50, 0, START.y - 90] })
 })
 
 test('캐릭터 기울기: 등 뒤에서는 세우고 위에서는 눕힌다', () => {

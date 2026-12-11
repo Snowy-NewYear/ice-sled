@@ -33,7 +33,7 @@ export function blendView(a, b, t) {
 }
 
 // 길 훑기 (t 0~1): 출발점 위 → 과녁 위로 날아간 다음 → 출발점 등 뒤로 내려온다
-const FLY_START = { pos: [50, 120, 470], look: [50, 0, 300] }
+const FLY_START = { pos: [50, 120, START.y + 80], look: [50, 0, START.y - 90] }
 const FLY_TARGET = { pos: [50, 120, 180], look: [50, 0, 40] }
 const FLY_SPLIT = 0.6
 export function flyView(t) {
