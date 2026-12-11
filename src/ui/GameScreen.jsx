@@ -2,7 +2,7 @@
 // 경기 규칙은 rules/match.js, 썰매 움직임은 rules/physics.js가 정한다. 이 화면은 그 결과를 그리고 탭을 전달할 뿐이다.
 //
 // 조작 (골프 게임처럼): 화살표가 좌우로 흔들림 → 탭하면 각도 고정 → 게이지가 오르내림 → 탭하면 힘 고정
-// 카메라 흐름: 길 훑기 → 등 뒤 조준 → 박차기 → 위로 전환(썰매는 멈춘 채) → 썰매 출발·따라가기 → 결과 보기 → 다음 사람 등 뒤로
+// 카메라 흐름: 길 훑기 → 등 뒤 조준 → 박차기 → 위로 전환 → 썰매 따라가기 → 결과 보기 → 다음 사람 등 뒤로
 import { useEffect, useRef, useState } from 'react'
 import { createMatch, throwSled, finishThrow, nextRound } from '../rules/match.js'
 import { step, isSettled } from '../rules/physics.js'
@@ -110,7 +110,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
     setStage('angle')
   }
 
-  // 힘까지 정했다: 바로 던지지 않고 박차기 동작부터 (박차기 → 카메라가 위로 옮겨진 뒤에 던진다)
+  // 힘까지 정했다: 바로 던지지 않고 박차기 동작부터 (박차기가 끝나면 던진다)
   function startPush(shot) {
     live.current.cam.shot = shot
     setStage(null)
@@ -174,18 +174,14 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
     const elapsed = now - cam.start
     if (cam.stage === 'fly' && elapsed >= CAMERA_MS.fly) enterAim()
     else if (cam.stage === 'push' && elapsed >= CAMERA_MS.push) {
-      // 박차기가 끝나면 썰매는 출발점에 멈춘 채로, 카메라부터 위에서 내려다보는 시점으로 옮긴다
-      cam.follow = START
-      setCam('toTop')
-    } else if (cam.stage === 'toTop' && elapsed >= CAMERA_MS.toTop) {
-      // 카메라가 위에 도착한 다음에 썰매가 출발한다
       const next = throwSled(g.match, cam.shot)
       cam.shot = null
       g.acc = 0
       update(next)
       cam.followId = next.sleds[next.sleds.length - 1]?.id ?? null
-      setCam('follow')
-    }
+      cam.follow = START
+      setCam('toTop')
+    } else if (cam.stage === 'toTop' && elapsed >= CAMERA_MS.toTop) setCam('follow')
     else if (cam.stage === 'result' && elapsed >= CAMERA_MS.result && g.match.phase === 'aim') {
       cam.followId = null
       setCam('toBehind')
