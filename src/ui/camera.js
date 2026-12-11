@@ -4,7 +4,8 @@
 import { START } from '../rules/sheet.js'
 
 // 카메라 단계마다 걸리는 시간 (ms)
-export const CAMERA_MS = { fly: 2500, push: 600, toTop: 800, result: 800, toBehind: 800 }
+// ("카메라 전환이 너무 빠르다"는 피드백으로 길 훑기 2.5초 → 5초, 시점 전환 0.8초 → 1.4초)
+export const CAMERA_MS = { fly: 5000, push: 600, toTop: 1400, result: 1400, toBehind: 1400 }
 
 // 0~1을 부드럽게 (처음과 끝을 천천히). 범위 밖은 자른다
 export function ease(t) {
