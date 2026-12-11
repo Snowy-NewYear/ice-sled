@@ -4,7 +4,7 @@ import { behindView, overheadView, flyView, blendView, tiltFor, acceptsTap, foll
 import { START } from '../../rules/sheet.js'
 
 test('등 뒤 시점과 위 시점의 카메라 자리', () => {
-  expect(behindView(50, 390)).toEqual({ pos: [50, 30, 452], look: [50, 2, 300] })
+  expect(behindView(50, 390)).toEqual({ pos: [50, 42, 448], look: [50, 0, 270] })
   expect(overheadView(40, 200)).toEqual({ pos: [40, 250, 230], look: [40, 0, 200] })
 })
 

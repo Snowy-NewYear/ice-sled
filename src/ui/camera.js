@@ -14,7 +14,7 @@ export function ease(t) {
 
 // 던질 캐릭터 등 뒤에서 앞(과녁 쪽)을 보는 시점
 export function behindView(x, y) {
-  return { pos: [x, 30, y + 62], look: [x, 2, y - 90] }
+  return { pos: [x, 42, y + 58], look: [x, 0, y - 120] }
 }
 
 // 위에서 내려다보는 시점 (썰매 따라가기)
