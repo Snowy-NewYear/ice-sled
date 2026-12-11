@@ -7,7 +7,7 @@
 # 필요한 것: python3 + Pillow + numpy
 #
 # 만드는 그림
-#   board.png   — 얼음판 전체 배경: 연못 얼음, 옆벽(눈 덮인 돌), 위쪽 깨진 얼음 물, 과녁, 바깥 눈밭(장식 없음)
+#   board.png   — 얼음판 전체 배경: 연못 얼음, 옆벽(얇은 선), 위쪽 깨진 얼음 물, 과녁, 바깥 눈밭(장식 없음)
 #   animals.png — 마을 동물 12마리의 뒷모습 (32×32씩 세로로 한 줄에 하나)
 #                 줄 순서는 src/net/character.js 의 ANIMALS 와 같아야 한다
 import os
@@ -154,13 +154,11 @@ def board():
     # 출발 줄
     for x in range(ox + 20 * S, ox + 80 * S, 6):  # 점선
         d.rectangle([x, oy + 398 * S, x + 3, oy + 398 * S + 1], fill=SPARKLE)
-    # 옆벽·아래벽: 눈 덮인 돌 둑 (맞으면 튕기는 곳)
-    rocks = [load(f'pond/o_rock{i}.png') for i in range(27)]
-    for y in range(oy - 4, oy + SH, 12):
-        img.alpha_composite(random.choice(rocks), (ox - 20 + random.randint(-2, 1), y))
-        img.alpha_composite(random.choice(rocks), (ox + SW - 4 + random.randint(-1, 2), y))
-    for x in range(ox - 14, ox + SW, 18):
-        img.alpha_composite(random.choice(rocks), (x, oy + SH - 6))
+    # 옆벽·아래벽: 얇은 선 (맞으면 튕기는 곳). 바깥 눈밭에는 아무것도 두지 않는다
+    left, right, bottom = ox - 2, ox + SW + 1, oy + SH + 1
+    d.rectangle([left, oy, left + 1, bottom + 1], fill=LAVENDER_DARK)
+    d.rectangle([right - 1, oy, right, bottom + 1], fill=LAVENDER_DARK)
+    d.rectangle([left, bottom, right, bottom + 1], fill=LAVENDER_DARK)
     img.save(os.path.join(OUT, 'board.png'))
 
 
