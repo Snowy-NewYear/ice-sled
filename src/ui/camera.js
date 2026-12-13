@@ -5,7 +5,8 @@ import { START } from '../rules/sheet.js'
 
 // 카메라 단계마다 걸리는 시간 (ms)
 // ("카메라 전환이 너무 빠르다"는 피드백으로 길 훑기 2.5초 → 5초, 시점 전환 0.8초 → 1.4초)
-export const CAMERA_MS = { fly: 5000, push: 600, toTop: 1400, result: 1400, toBehind: 1400 }
+// 길 훑기 6초 = 처음 1초 멈춤 + 5초 이동 ("시작하자마자 갑자기 움직인다"는 피드백)
+export const CAMERA_MS = { fly: 6000, push: 600, toTop: 1400, result: 1400, toBehind: 1400 }
 
 // 0~1을 부드럽게 (처음과 끝을 천천히). 범위 밖은 자른다
 export function ease(t) {
@@ -37,7 +38,11 @@ export function blendView(a, b, t) {
 const FLY_START = { pos: [50, 120, START.y + 80], look: [50, 0, START.y - 90] }
 const FLY_TARGET = { pos: [50, 120, 180], look: [50, 0, 40] }
 const FLY_SPLIT = 0.6
-export function flyView(t) {
+const FLY_HOLD_MS = 1000 // 시작할 때 멈춰 있는 시간
+export function flyView(rawT) {
+  // 멈춤 시간이 지나기 전에는 첫 자리에 그대로, 그 뒤 남은 시간을 0~1로 다시 잰다
+  const hold = FLY_HOLD_MS / CAMERA_MS.fly
+  const t = Math.max(0, (rawT - hold) / (1 - hold))
   if (t < FLY_SPLIT) return blendView(FLY_START, FLY_TARGET, t / FLY_SPLIT)
   return blendView(FLY_TARGET, behindView(START.x, START.y), (t - FLY_SPLIT) / (1 - FLY_SPLIT))
 }

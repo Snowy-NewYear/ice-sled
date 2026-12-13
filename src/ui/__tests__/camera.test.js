@@ -1,6 +1,6 @@
 // 카메라 계산(camera.js) 자동 검사
 import { test, expect } from 'vitest'
-import { behindView, overheadView, flyView, blendView, tiltFor, acceptsTap, followTarget, ease } from '../camera.js'
+import { CAMERA_MS, behindView, overheadView, flyView, blendView, tiltFor, acceptsTap, followTarget, ease } from '../camera.js'
 import { START } from '../../rules/sheet.js'
 
 test('등 뒤 시점과 위 시점의 카메라 자리', () => {
@@ -43,4 +43,11 @@ test('탭은 길 훑기(건너뛰기)와 조준 때만 받는다', () => {
 test('따라가던 썰매가 사라지면 마지막 자리에 멈춘다', () => {
   expect(followTarget({ x: 40, y: 10 }, undefined)).toEqual({ x: 40, y: 10 })
   expect(followTarget({ x: 40, y: 10 }, { x: 42, y: 8, vx: 1 })).toEqual({ x: 42, y: 8 })
+})
+
+test('길 훑기는 처음 1초 동안 멈춰 있다가 움직인다', () => {
+  const hold = 1000 / CAMERA_MS.fly
+  expect(flyView(hold * 0.5)).toEqual(flyView(0))
+  expect(flyView(hold)).toEqual(flyView(0))
+  expect(flyView(hold + 0.05)).not.toEqual(flyView(0))
 })
