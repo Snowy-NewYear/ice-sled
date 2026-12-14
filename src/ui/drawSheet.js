@@ -128,7 +128,7 @@ function drawAim(ctx, aim, scale) {
       const ly = Math.round(gy + gh - gh * aim.guide)
       ctx.fillStyle = '#3f3392'
       ctx.fillRect(gx - 4, ly - 1, gw + 8, 3)
-      ctx.font = '12px Jua, sans-serif'
+      ctx.font = '700 12px Body, sans-serif'
       ctx.textBaseline = 'middle'
       ctx.fillText('과녁', gx + gw + 7, ly + 1)
     }

@@ -36,4 +36,4 @@
   다시 만들려면 맵 저장소(`Snowy-NewYear/snow-village`)를 옆에 받아 두고: `python3 scripts/make_art.py ../snow-village`
 - 그림 크기·얼음판 위치는 `scripts/make_art.py`와 `src/ui/drawSheet.js`의 `ART`가 같아야 한다.
 - 썰매에는 마을에서 고른 동물(`sv_char`)이 타고, 상대는 다른 동물이 탄다 (`src/net/character.js`).
-- 화면 스타일은 맵 시작 화면을 따른다: 보랏빛 하늘, 크림색 카드, 남보라 픽셀 버튼, Jua 글씨.
+- 화면 스타일은 맵 시작 화면을 따른다: 보랏빛 하늘, 크림색 카드, 남보라 픽셀 버튼. 글씨는 을지로체(제목·버튼), 프리텐다드(본문), 학교안심 꼬꼬마(소개 글).

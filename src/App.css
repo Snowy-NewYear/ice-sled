@@ -1,7 +1,7 @@
 /* 화면 모양: 눈꽃마을 시작 화면과 같은 분위기
    - 배경: 보랏빛 밤하늘 + 내리는 눈
    - 카드: 크림색 종이 + 황토색 테두리
-   - 버튼: 남보라 픽셀 모서리 + 크림 글씨(Jua) */
+   - 버튼: 남보라 픽셀 모서리 + 크림 글씨(을지로체) */
 :root {
   --sky-top: #8e80c6;
   --sky-bottom: #c9b8e6;
@@ -18,7 +18,7 @@
 
 html, body, #root { margin: 0; height: 100%; }
 body {
-  font-family: 'Noto Sans KR', system-ui, sans-serif;
+  font-family: var(--font-body);
   color: var(--ink);
   /* 보랏빛 하늘 위에 작은 눈송이 점 */
   background:
@@ -68,7 +68,7 @@ body {
 .scoreboard .player { display: flex; gap: 4px; align-items: center; font-size: 13px; opacity: 0.55; min-width: 0; }
 .scoreboard .player:nth-child(2) { grid-column: 3; grid-row: 1; direction: rtl; } /* 오른쪽 사람은 거울처럼 */
 .scoreboard .player.turn { opacity: 1; font-weight: 700; }
-.scoreboard .round { grid-column: 2; grid-row: 1; font-family: Jua, 'Noto Sans KR', sans-serif; color: var(--purple-dark); font-size: 15px; white-space: nowrap; }
+.scoreboard .round { grid-column: 2; grid-row: 1; font-family: var(--font-title); color: var(--purple-dark); font-size: 15px; white-space: nowrap; }
 .scoreboard .dot { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--ink); align-self: center; }
 .scoreboard .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 /* 한 줄: 색 · 이름 · 별(승수) · 남은 썰매 */
@@ -106,7 +106,7 @@ body {
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--purple-dark);
   color: var(--cream);
   text-shadow: 0 2px 0 var(--purple-dark);
-  font-family: Jua, 'Noto Sans KR', sans-serif;
+  font-family: var(--font-title);
   padding: 12px 22px 14px;
   font-size: 22px;
   white-space: nowrap;
@@ -127,7 +127,8 @@ body {
   pointer-events: none;
   color: var(--cream);
   text-shadow: 0 2px 0 var(--purple-dark);
-  font-family: Jua, 'Noto Sans KR', sans-serif;
+  font-family: var(--font-body);
+  font-weight: 700;
   font-size: 15px;
   text-align: center;
 }
@@ -146,7 +147,7 @@ body {
 /* 제목: 맵 로고처럼 크림 글씨 + 남보라 그림자 */
 .title {
   margin: 0;
-  font-family: Jua, 'Noto Sans KR', sans-serif;
+  font-family: var(--font-title);
   font-weight: 400;
   font-size: 52px;
   color: var(--cream);
@@ -155,7 +156,7 @@ body {
   text-align: center;
 }
 .menu-art { image-rendering: pixelated; width: 126px; height: 144px; }
-.menu-text { margin: 0 0 6px; color: var(--cream); text-shadow: 0 2px 0 var(--purple-dark); text-align: center; line-height: 1.6; font-size: 16px; font-weight: 700; }
+.menu-text { margin: 0 0 6px; color: var(--cream); text-shadow: 0 2px 0 var(--purple-dark); text-align: center; line-height: 1.4; font-family: var(--font-hand); font-size: 22px; -webkit-text-stroke: 0.4px currentColor; }
 .btn {
   width: 230px;
   min-height: 54px;
@@ -165,7 +166,7 @@ body {
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--purple-dark);
   color: var(--cream);
   text-shadow: 0 2px 0 var(--purple-dark);
-  font-family: Jua, 'Noto Sans KR', sans-serif;
+  font-family: var(--font-title);
   font-size: 21px;
   letter-spacing: 0.03em;
   cursor: pointer;
