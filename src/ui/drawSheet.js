@@ -66,13 +66,31 @@ function drawAimLine(ctx, angle, scale, color, size) {
   }
 }
 
+// 화살표가 오갈 수 있는 범위: 썰매에서 위로 펼친 부채꼴 (-MAX_ANGLE ~ MAX_ANGLE)
+function drawAimFan(ctx, scale) {
+  const cx = START.x * scale
+  const cy = START.y * scale
+  const r = 56 * scale // 화살촉보다 조금 더 멀리
+  // 캔버스 각도는 오른쪽이 0, 시계 방향. 위쪽(-90°)을 가운데로 양쪽 MAX_ANGLE만큼 편다
+  const mid = -Math.PI / 2
+  const half = (MAX_ANGLE * Math.PI) / 180
+  ctx.beginPath()
+  ctx.moveTo(cx, cy)
+  ctx.arc(cx, cy, r, mid - half, mid + half)
+  ctx.closePath()
+  ctx.fillStyle = 'rgba(255, 246, 230, 0.45)' // 크림색 반투명
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(63, 51, 146, 0.55)' // 남보라 테두리
+  ctx.lineWidth = 2
+  ctx.stroke()
+}
+
 // 조준 표시: 방향 화살표와 힘 게이지
 function drawAim(ctx, aim, scale) {
   const c = COLORS[aim.owner]
-  // 방향 단계: 화살표가 오가는 양 끝(옅은 점선)과 정가운데(진한 점선)
+  // 방향 단계: 화살표가 오가는 범위(반투명 부채꼴)와 정가운데(진한 점선)
   if (aim.stage === 'angle') {
-    drawAimLine(ctx, -MAX_ANGLE, scale, 'rgba(63, 51, 146, 0.6)', 3)
-    drawAimLine(ctx, MAX_ANGLE, scale, 'rgba(63, 51, 146, 0.6)', 3)
+    drawAimFan(ctx, scale)
     drawAimLine(ctx, 0, scale, '#3f3392', 4)
   }
   const rad = (aim.angle * Math.PI) / 180
