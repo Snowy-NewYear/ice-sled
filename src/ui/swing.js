@@ -3,8 +3,8 @@
 import { MAX_ANGLE } from '../rules/sheet.js'
 
 // 화살표 한 번 왕복 시간: -40° → 40° → -40°
-// (각도를 25°에서 40°로 늘리면서 1600ms → 2560ms로 늘려 화살표 빠르기는 그대로 둔다)
-export const ANGLE_PERIOD = 2560
+// (각도를 25°에서 40°로 늘리면서 1600ms → 2560ms, "약간 빨라도 된다"는 피드백으로 → 2000ms)
+export const ANGLE_PERIOD = 2000
 // 게이지 한 번 왕복 시간: 0 → 1 → 0
 export const POWER_PERIOD = 1200
 

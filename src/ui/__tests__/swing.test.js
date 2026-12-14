@@ -2,16 +2,16 @@
 import { test, expect } from 'vitest'
 import { swingAngle, swingPower, timeForAngle, timeForPower } from '../swing.js'
 
-test('화살표는 -40에서 시작해 1280ms에 40까지 간다', () => {
+test('화살표는 -40에서 시작해 1000ms에 40까지 간다', () => {
   expect(swingAngle(0)).toBeCloseTo(-40)
-  expect(swingAngle(640)).toBeCloseTo(0)
-  expect(swingAngle(1280)).toBeCloseTo(40)
-  expect(swingAngle(1920)).toBeCloseTo(0)
+  expect(swingAngle(500)).toBeCloseTo(0)
+  expect(swingAngle(1000)).toBeCloseTo(40)
+  expect(swingAngle(1500)).toBeCloseTo(0)
 })
 
-test('화살표는 2560ms마다 되풀이된다', () => {
-  expect(swingAngle(2560)).toBeCloseTo(swingAngle(0))
-  expect(swingAngle(2960)).toBeCloseTo(swingAngle(400))
+test('화살표는 2000ms마다 되풀이된다', () => {
+  expect(swingAngle(2000)).toBeCloseTo(swingAngle(0))
+  expect(swingAngle(2400)).toBeCloseTo(swingAngle(400))
 })
 
 test('게이지는 0에서 시작해 600ms에 1, 1200ms에 다시 0', () => {
