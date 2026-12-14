@@ -8,7 +8,7 @@
 #
 # 만드는 그림
 #   board.png   — 얼음판 전체 배경: 연못 얼음, 옆벽(얇은 선), 위쪽 깨진 얼음 물, 과녁, 바깥 눈밭(장식 없음)
-#   animals.png — 마을 동물 12마리의 뒷모습 걷기 4장 (32×32, 한 줄에 동물 하나, 칸 0~3 = 걷기 그림)
+#   animals.png — 마을 동물 12마리의 뒷모습 (32×32씩 세로로 한 줄에 하나)
 #                 줄 순서는 src/net/character.js 의 ANIMALS 와 같아야 한다
 import os
 import random
@@ -25,8 +25,7 @@ os.makedirs(OUT, exist_ok=True)
 
 # ── 크기: src/ui/drawSheet.js 의 ART 와 같아야 한다 ──
 S = 2                       # 1칸 = 2픽셀
-SW, SH = 100 * S, 580 * S   # 얼음판 (게임 칸 100×580, src/rules/sheet.js 의 SHEET)
-START_Y = 550               # 출발점 (src/rules/sheet.js 의 START.y)
+SW, SH = 100 * S, 420 * S   # 얼음판 (게임 칸 100×420)
 PAD_X, PAD_TOP, PAD_BOTTOM = 70, 30, 30
 W, H = SW + PAD_X * 2, SH + PAD_TOP + PAD_BOTTOM
 
@@ -154,7 +153,7 @@ def board():
         d.line([x, y, x + random.randint(5, 12), y], fill='#7d88b5')
     # 출발 줄
     for x in range(ox + 20 * S, ox + 80 * S, 6):  # 점선
-        d.rectangle([x, oy + (START_Y + 8) * S, x + 3, oy + (START_Y + 8) * S + 1], fill=SPARKLE)
+        d.rectangle([x, oy + 398 * S, x + 3, oy + 398 * S + 1], fill=SPARKLE)
     # 옆벽·아래벽: 얇은 선 (맞으면 튕기는 곳). 바깥 눈밭에는 아무것도 두지 않는다
     left, right, bottom = ox - 2, ox + SW + 1, oy + SH + 1
     d.rectangle([left, oy, left + 1, bottom + 1], fill=LAVENDER_DARK)
@@ -164,12 +163,11 @@ def board():
 
 
 def animals():
-    sheet = Image.new('RGBA', (32 * 4, 32 * len(ANIMALS)), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (32, 32 * len(ANIMALS)), (0, 0, 0, 0))
     for i, a in enumerate(ANIMALS):
         walk = load(f'chars/characters/{a}/{a}_walk_sheet_128x128.png')
-        # 걷기 그림의 줄 순서: 앞, 왼쪽, 오른쪽, 뒤 → 4번째 줄이 뒷모습 걷기 4장 (박차기 동작에 쓴다)
-        for k in range(4):
-            sheet.alpha_composite(walk.crop((32 * k, 96, 32 * k + 32, 128)), (32 * k, 32 * i))
+        # 걷기 그림의 줄 순서: 앞, 왼쪽, 오른쪽, 뒤 → 4번째 줄 첫 그림이 뒷모습
+        sheet.alpha_composite(walk.crop((0, 96, 32, 128)), (0, 32 * i))
     sheet.save(os.path.join(OUT, 'animals.png'))
 
 

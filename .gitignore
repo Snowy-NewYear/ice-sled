@@ -9,4 +9,3 @@ dist
 .env.local
 .env.*.local
 .shots
-scene-check.html
