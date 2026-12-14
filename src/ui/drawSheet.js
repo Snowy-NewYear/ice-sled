@@ -2,7 +2,7 @@
 // 배경(public/art/board.png)과 동물 그림(public/art/animals.png)은 눈꽃마을 맵 그림으로 만들었다
 // (scripts/make_art.py). 그 위에 썰매·조준 화살표·힘 게이지를 그린다.
 // 작은 캔버스에 그린 뒤 CSS로 늘려서(image-rendering: pixelated) 픽셀아트처럼 보이게 한다.
-import { START, SLED_RADIUS } from '../rules/sheet.js'
+import { START, SLED_RADIUS, MAX_ANGLE } from '../rules/sheet.js'
 import { ANIMALS } from '../net/character.js'
 
 // 배경 그림의 크기와 얼음판 위치 (scripts/make_art.py 와 같아야 한다)
@@ -55,9 +55,26 @@ export function drawSled(ctx, sled, animal, scale) {
   if (sheet) ctx.drawImage(sheet, 0, row * 32, 32, 32, x - 24, y - 38, 48, 48)
 }
 
+// 썰매에서 angle(도) 방향으로 뻗는 점선. 화살표가 움직이는 범위와 정가운데를 보여 준다
+function drawAimLine(ctx, angle, scale, color, size) {
+  const rad = (angle * Math.PI) / 180
+  for (let d = SLED_RADIUS + 14; d < 56; d += 4) {
+    const px = Math.round((START.x + Math.sin(rad) * d) * scale)
+    const py = Math.round((START.y - Math.cos(rad) * d) * scale)
+    ctx.fillStyle = color
+    ctx.fillRect(px - size / 2, py - size / 2, size, size)
+  }
+}
+
 // 조준 표시: 방향 화살표와 힘 게이지
 function drawAim(ctx, aim, scale) {
   const c = COLORS[aim.owner]
+  // 방향 단계: 화살표가 오가는 양 끝(옅은 점선)과 정가운데(진한 점선)
+  if (aim.stage === 'angle') {
+    drawAimLine(ctx, -MAX_ANGLE, scale, 'rgba(63, 51, 146, 0.6)', 3)
+    drawAimLine(ctx, MAX_ANGLE, scale, 'rgba(63, 51, 146, 0.6)', 3)
+    drawAimLine(ctx, 0, scale, '#3f3392', 4)
+  }
   const rad = (aim.angle * Math.PI) / 180
   const dx = Math.sin(rad)
   const dy = -Math.cos(rad)
@@ -97,6 +114,15 @@ function drawAim(ctx, aim, scale) {
     const filled = Math.round(gh * aim.power)
     ctx.fillStyle = aim.power > 0.85 ? '#d36f86' : '#f2b552'
     ctx.fillRect(gx, gy + gh - filled, gw, filled)
+    // 힘 가이드 선: 이 높이에서 멈추면 과녁 정중앙에 멈춘다. 게이지보다 조금 넓게 긋고 옆에 "과녁"
+    if (aim.guide > 0) {
+      const ly = Math.round(gy + gh - gh * aim.guide)
+      ctx.fillStyle = '#3f3392'
+      ctx.fillRect(gx - 4, ly - 1, gw + 8, 3)
+      ctx.font = '12px Jua, sans-serif'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('과녁', gx + gw + 7, ly + 1)
+    }
   }
 }
 

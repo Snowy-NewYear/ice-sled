@@ -7,6 +7,7 @@ import { createMatch, throwSled, finishThrow, nextRound } from '../rules/match.j
 import { step, isSettled } from '../rules/physics.js'
 import { DT } from '../rules/sheet.js'
 import { chooseShot } from '../rules/bot.js'
+import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
 import { drawSheet, COLORS, ART } from './drawSheet.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
@@ -33,6 +34,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
     stage: 'angle', // 조준 단계: 'angle' | 'power' | null
     stageStart: performance.now(), // 지금 조준 단계가 시작된 시각
     angle: 0, // 고정한 각도
+    guide: 0, // 힘 가이드: 고정한 각도로 과녁 정중앙에 멈추는 힘 (0~1)
     acc: 0, // 아직 계산하지 않고 쌓인 시간(초)
     bot: null, // 컴퓨터가 고른 샷과 멈출 시각 { shot, angleAt, powerAt }
   })
@@ -91,6 +93,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
       const t = now - g.stageStart
       if (g.stage === 'angle' && t >= g.bot.angleAt) {
         g.angle = g.bot.shot.angle
+        g.guide = guidePower(g.angle) // 이 방향으로 과녁 정중앙에 멈추는 힘
         setStage('power')
       } else if (g.stage === 'power' && t >= g.bot.powerAt) {
         const shot = g.bot.shot
@@ -110,6 +113,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
         stage: g.stage,
         angle: g.stage === 'angle' ? swingAngle(t) : g.angle,
         power: g.stage === 'power' ? swingPower(t) : 0,
+        guide: g.guide,
       }
     }
     drawSheet(canvas.getContext('2d'), { sleds: g.sleds, aim, animals })
@@ -125,6 +129,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
     const t = performance.now() - g.stageStart
     if (g.stage === 'angle') {
       g.angle = swingAngle(t)
+      g.guide = guidePower(g.angle) // 이 방향으로 과녁 정중앙에 멈추는 힘
       setStage('power')
     } else {
       const power = swingPower(t)
