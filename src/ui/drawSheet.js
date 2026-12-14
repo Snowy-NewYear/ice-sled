@@ -55,17 +55,6 @@ export function drawSled(ctx, sled, animal, scale) {
   if (sheet) ctx.drawImage(sheet, 0, row * 32, 32, 32, x - 24, y - 38, 48, 48)
 }
 
-// 썰매에서 angle(도) 방향으로 뻗는 점선. 화살표가 움직이는 범위와 정가운데를 보여 준다
-function drawAimLine(ctx, angle, scale, color, size) {
-  const rad = (angle * Math.PI) / 180
-  for (let d = SLED_RADIUS + 14; d < 56; d += 4) {
-    const px = Math.round((START.x + Math.sin(rad) * d) * scale)
-    const py = Math.round((START.y - Math.cos(rad) * d) * scale)
-    ctx.fillStyle = color
-    ctx.fillRect(px - size / 2, py - size / 2, size, size)
-  }
-}
-
 // 화살표가 오갈 수 있는 범위: 썰매에서 위로 펼친 부채꼴 (-MAX_ANGLE ~ MAX_ANGLE)
 function drawAimFan(ctx, scale) {
   const cx = START.x * scale
@@ -83,15 +72,17 @@ function drawAimFan(ctx, scale) {
   ctx.strokeStyle = 'rgba(63, 51, 146, 0.55)' // 남보라 테두리
   ctx.lineWidth = 2
   ctx.stroke()
+  // 정가운데(곧장 위) 얇은 실선
+  ctx.fillStyle = 'rgba(63, 51, 146, 0.8)'
+  ctx.fillRect(Math.round(cx) - 1, Math.round(cy - r), 2, Math.round(r - (SLED_RADIUS + 14) * scale))
 }
 
 // 조준 표시: 방향 화살표와 힘 게이지
 function drawAim(ctx, aim, scale) {
   const c = COLORS[aim.owner]
-  // 방향 단계: 화살표가 오가는 범위(반투명 부채꼴)와 정가운데(진한 점선)
+  // 방향 단계: 화살표가 오가는 범위(반투명 부채꼴)와 정가운데(얇은 실선)
   if (aim.stage === 'angle') {
     drawAimFan(ctx, scale)
-    drawAimLine(ctx, 0, scale, '#3f3392', 4)
   }
   const rad = (aim.angle * Math.PI) / 180
   const dx = Math.sin(rad)
