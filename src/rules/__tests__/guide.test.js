@@ -23,7 +23,7 @@ test('비스듬히 던져도 가이드 힘이 중심에 가장 가깝다', () =>
 })
 
 test('가이드 힘은 언제나 0~1', () => {
-  for (const angle of [-25, 0, 25]) {
+  for (const angle of [-40, 0, 40]) {
     const p = guidePower(angle)
     expect(p).toBeGreaterThanOrEqual(0)
     expect(p).toBeLessThanOrEqual(1)

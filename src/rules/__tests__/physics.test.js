@@ -1,7 +1,7 @@
 // 썰매 움직임(physics.js)과 얼음판 숫자(sheet.js) 자동 검사
 import { test, expect } from 'vitest'
 import { launch, step, isSettled } from '../physics.js'
-import { SLED_RADIUS, SHEET, MAX_SPEED, inTarget } from '../sheet.js'
+import { SLED_RADIUS, SHEET, MAX_SPEED, MAX_ANGLE, inTarget } from '../sheet.js'
 
 // 정해진 시간(초)만큼 step을 반복한다. 매 걸음 결과를 기록해서 돌려준다
 function run(sleds, seconds) {
@@ -60,7 +60,7 @@ test('아래벽에서도 튕긴다', () => {
 test('각도와 힘은 범위로 잘린다', () => {
   const s = launch(0, { angle: 90, power: 2 }, 'a')
   expect(Math.hypot(s.vx, s.vy)).toBeCloseTo(MAX_SPEED, 5)
-  expect((Math.atan2(s.vx, -s.vy) * 180) / Math.PI).toBeCloseTo(25, 5)
+  expect((Math.atan2(s.vx, -s.vy) * 180) / Math.PI).toBeCloseTo(MAX_ANGLE, 5)
 })
 
 test('step은 입력 배열을 바꾸지 않는다', () => {

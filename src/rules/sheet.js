@@ -33,8 +33,8 @@ export const SLED_BOUNCE = 0.9
 // 이보다 느리면 멈춘 것으로 본다 (칸/초)
 export const STOP_SPEED = 0.5
 
-// 조준 각도 범위: -25° ~ 25° (0 = 똑바로 위)
-export const MAX_ANGLE = 25
+// 조준 각도 범위: -40° ~ 40° (0 = 똑바로 위). "부채꼴이 좁다"는 피드백으로 25° → 40°
+export const MAX_ANGLE = 40
 
 // 물리 계산 한 걸음의 시간(초). 항상 이 값으로 계산해서 같은 샷은 언제나 같은 결과가 나온다
 export const DT = 1 / 120

@@ -2,8 +2,9 @@
 // 시간(ms)을 넣으면 그 순간의 각도·힘을 돌려준다. 일정한 속도로 왔다 갔다 한다(삼각파).
 import { MAX_ANGLE } from '../rules/sheet.js'
 
-// 화살표 한 번 왕복 시간: -25° → 25° → -25°
-export const ANGLE_PERIOD = 1600
+// 화살표 한 번 왕복 시간: -40° → 40° → -40°
+// (각도를 25°에서 40°로 늘리면서 1600ms → 2560ms로 늘려 화살표 빠르기는 그대로 둔다)
+export const ANGLE_PERIOD = 2560
 // 게이지 한 번 왕복 시간: 0 → 1 → 0
 export const POWER_PERIOD = 1200
 
