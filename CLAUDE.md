@@ -15,6 +15,7 @@
 ## 개발 단계
 1단계: 한 폰에서 하는 1대1 (친구와 번갈아 / 컴퓨터와). 규칙과 조작감 완성
 2단계: 각자 자기 폰으로 온라인 1대1 (구현 완료. 방 코드로 만나는 1대1, 썰매 전용 서버가 `server/`에 있고 Render에 올린다)
+  ※ main에 합치기 전에 Render 서버와 GitHub 변수 `VITE_SERVER_URL`을 먼저 설정할 것 (docs/setup-server.md). 안 하면 플레이 링크의 친구와 하기가 "서버를 깨우는 중…"에서 멈춘다
   - 설계: docs/superpowers/specs/2026-12-15-ice-sled-online-design.md
   - 계획: docs/superpowers/plans/2026-12-15-ice-sled-online.md
   - 서버 올리는 법: docs/setup-server.md
