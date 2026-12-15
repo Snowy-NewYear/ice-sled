@@ -5,11 +5,11 @@
 import { SHEET } from '../rules/sheet.js'
 
 // 그림 크기와 얼음 길 안쪽 위치 (그림 픽셀). laneX·laneW: 양쪽 기둥 사이 얼음, laneTop: 얼음판 맨 위
-// 얼음판 높이는 laneW × 4.2 (썰매 판 100:420)
+// 얼음판 높이는 laneW × 4.2 (썰매 판 100:420). iceTop: 그림 속 담장 아래, 얼음이 시작하는 줄 (썰매는 여기서 사라진다)
 // PC 그림은 얼음 길이 조금 짧아서 맨 위(과녁 위쪽 빈 곳)를 담장에 겹치게 laneTop = 0
 export const POND = {
-  mobile: { src: 'art/bg-mobile.webp', w: 941, h: 1672, laneX: 306, laneW: 328, laneTop: 174 },
-  pc: { src: 'art/bg-pc.webp', w: 1672, h: 941, laneX: 717, laneW: 232, laneTop: 0 },
+  mobile: { src: 'art/bg-mobile.webp', w: 941, h: 1672, laneX: 306, laneW: 328, laneTop: 174, iceTop: 174 },
+  pc: { src: 'art/bg-pc.webp', w: 1672, h: 941, laneX: 717, laneW: 232, laneTop: 0, iceTop: 46 },
 }
 
 // 화면(상자) 크기 { w, h } → 어떤 그림을 얼마나 키워서 어디에 깔지, 얼음판은 어디에 놓을지
@@ -26,5 +26,7 @@ export function pondLayout(box) {
     width: bg.laneW * s,
     height: ((bg.laneW * SHEET.height) / SHEET.width) * s,
   }
-  return { kind, bg, s, ox, oy, lane }
+  // 얼음 끝 줄을 얼음판 칸 단위로 (폰 0칸, PC 약 20칸)
+  const iceTop = ((bg.iceTop - bg.laneTop) / bg.laneW) * SHEET.width
+  return { kind, bg, s, ox, oy, lane, iceTop }
 }

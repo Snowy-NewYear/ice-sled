@@ -30,4 +30,11 @@ describe('pondLayout: 화면 크기에 맞춘 배경과 얼음판 위치', () =>
       expect(sledBottom).toBeLessThanOrEqual(bg.h)
     }
   })
+
+  it('얼음 끝 줄: 폰은 얼음판 맨 위(0칸), PC는 담장 아래(과녁 위쪽 끝 20칸보다 위)', () => {
+    expect(pondLayout({ w: 390, h: 844 }).iceTop).toBe(0)
+    const pc = pondLayout({ w: 1280, h: 720 }).iceTop
+    expect(pc).toBeGreaterThan(0)
+    expect(pc).toBeLessThan(20)
+  })
 })
