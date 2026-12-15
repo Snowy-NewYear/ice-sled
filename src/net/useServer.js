@@ -1,0 +1,67 @@
+// 서버와 주고받기 (React 훅)
+// 서버에서 온 메시지를 화면이 쓰기 좋은 값들로 정리해 두고, 화면은 send()로 서버에 행동을 보낸다.
+// 메시지 이름은 server/hub.js와 같다.
+import { useEffect, useRef, useState } from 'react'
+import { io } from 'socket.io-client'
+import { SERVER_URL, myPlayerId } from './server.js'
+
+// 이 시간 안에 연결되지 않으면 "서버를 깨우는 중…"을 보여 준다 (무료 서버는 잠들어 있을 수 있다)
+const WAKE_MS = 3000
+
+export function useServer({ name, animal }) {
+  const [status, setStatus] = useState('connecting') // 'connecting' | 'waking' | 'online'
+  const [place, setPlace] = useState(null) // 'entrance' | 'room' | 'game'
+  const [room, setRoom] = useState(null)
+  const [roomError, setRoomError] = useState(null)
+  const [game, setGame] = useState(null)
+  const [gameOver, setGameOver] = useState(null)
+  const socketRef = useRef(null)
+  // 이 페이지에서 방금까지 게임을 하거나 방에서 친구를 기다리던 중인지
+  // (다시 연결되면 서버에 resume: true로 알려서 하던 곳으로 돌아간다)
+  const resumeRef = useRef(false)
+  // 이름과 동물은 접속할 때 가장 최근 값을 꺼내 쓴다 (바뀌어도 다시 접속하지 않는다)
+  const whoRef = useRef({ name, animal })
+  whoRef.current = { name, animal }
+
+  useEffect(() => {
+    const socket = io(SERVER_URL)
+    socketRef.current = socket
+    const wake = setTimeout(() => setStatus((s) => (s === 'connecting' ? 'waking' : s)), WAKE_MS)
+
+    socket.on('connect', () => {
+      setStatus('online')
+      const { name, animal } = whoRef.current
+      socket.emit('hello', { playerId: myPlayerId(), name, animal, resume: resumeRef.current })
+    })
+    socket.on('disconnect', () => setStatus('connecting'))
+    socket.on('where', ({ place }) => {
+      setPlace(place)
+      resumeRef.current = place === 'game' || place === 'room'
+      setRoomError(null)
+      if (place !== 'room') setRoom(null)
+      if (place !== 'game') setGame(null)
+      if (place === 'game') setGameOver(null)
+    })
+    socket.on('room', setRoom)
+    socket.on('room:error', ({ error }) => setRoomError(error))
+    socket.on('game', setGame)
+    socket.on('game:over', (result) => {
+      resumeRef.current = false
+      setGameOver(result)
+    })
+
+    return () => {
+      clearTimeout(wake)
+      socket.disconnect()
+    }
+  }, [])
+
+  // 서버에 행동을 보낸다
+  const send = (event, data) => {
+    // 방에 다시 들어가 볼 때는 이전 오류를 지운다 (서버의 새 대답을 기다리는 동안 옛 문구가 보이지 않게)
+    if (event === 'room:join') setRoomError(null)
+    socketRef.current?.emit(event, data)
+  }
+
+  return { status, place, room, roomError, game, gameOver, send }
+}

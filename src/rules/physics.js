@@ -115,14 +115,23 @@ export function step(sleds, dt = DT) {
   return moved.filter((s) => s.y >= -SLED_RADIUS)
 }
 
-// 모든 썰매가 멈출 때까지 계산해서 멈춘 결과를 돌려준다.
-// 컴퓨터가 샷을 미리 해 볼 때, 2단계에서 서버가 결과를 정할 때 쓴다.
+// 모든 썰매가 멈출 때까지 계산해서 멈춘 결과와 걸린 시간(초)을 돌려준다.
+// 걸린 시간은 온라인에서 두 폰이 썰매 움직임을 보여 주는 길이를 정할 때 쓴다.
 // maxSeconds가 지나도 안 멈추면 (있을 수 없지만 혹시 몰라) 모두 그 자리에 세운다.
-export function simulate(sleds, maxSeconds = 30) {
+export function simulateTimed(sleds, maxSeconds = 30) {
   let now = sleds.map((s) => ({ ...s }))
   const maxSteps = Math.ceil(maxSeconds / DT)
-  for (let i = 0; i < maxSteps && !isSettled(now); i++) now = step(now)
-  return now.map((s) => ({ ...s, vx: 0, vy: 0 }))
+  let steps = 0
+  while (steps < maxSteps && !isSettled(now)) {
+    now = step(now)
+    steps++
+  }
+  return { sleds: now.map((s) => ({ ...s, vx: 0, vy: 0 })), seconds: steps * DT }
+}
+
+// 멈춘 결과만 필요할 때 (컴퓨터가 샷을 미리 해 볼 때, 서버가 결과를 정할 때)
+export function simulate(sleds, maxSeconds = 30) {
+  return simulateTimed(sleds, maxSeconds).sleds
 }
 
 // 모든 썰매가 멈췄는지

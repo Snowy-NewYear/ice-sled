@@ -1,9 +1,9 @@
 // 컴퓨터 상대(bot.js) 자동 검사
 import { test, expect } from 'vitest'
-import { chooseShot } from '../bot.js'
+import { chooseShot, choosePower, BOT_MISS, STAND_IN_MISS } from '../bot.js'
 import { createMatch, roundWinner } from '../match.js'
 import { launch, simulate } from '../physics.js'
-import { distanceToCenter, MAX_ANGLE } from '../sheet.js'
+import { distanceToCenter, inTarget, MAX_ANGLE } from '../sheet.js'
 
 const NO_MISS = () => 0.5 // 빗나감 0
 
@@ -61,4 +61,46 @@ test('얼음판에 썰매가 많아도 빨리 고른다 (폰에서 화면이 멈
   // 목표는 브라우저·Node에서 250ms 안 (2026-12-11 Node에서 약 150~200ms).
   // 테스트 도구 안에서는 같은 코드가 약 2배 느리게 재져서 여기서는 500ms를 기준으로 본다
   expect(times[1]).toBeLessThan(500)
+})
+
+// 같은 시드면 같은 수열이 나오는 무작위 (테스트가 매번 같은 결과를 내도록)
+function mulberry32(seed) {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+// 빈 얼음판에서 miss 크기로 n번 던져 과녁 안에 들어간 비율
+function inTargetRate(miss, n = 200, seed = 1) {
+  const rnd = mulberry32(seed)
+  const state = botTurn()
+  let hits = 0
+  for (let i = 0; i < n; i++) {
+    const mine = play(state, chooseShot(state, rnd, miss)).find((s) => s.id === 'bot')
+    if (mine && inTarget(mine)) hits++
+  }
+  return hits / n
+}
+
+test('대신 던지기(STAND_IN_MISS)는 과녁 안 비율이 10% 안팎이다', () => {
+  const rate = inTargetRate(STAND_IN_MISS)
+  expect(rate).toBeGreaterThanOrEqual(0.05)
+  expect(rate).toBeLessThanOrEqual(0.15)
+}, 60000)
+
+test('컴퓨터와 하기(BOT_MISS)는 대신 던지기보다 과녁에 더 잘 넣는다', () => {
+  expect(inTargetRate(BOT_MISS)).toBeGreaterThan(inTargetRate(STAND_IN_MISS))
+}, 60000)
+
+test('choosePower: 고정한 각도로 던져 과녁 안에 넣는 힘(0~1)을 고른다', () => {
+  const state = botTurn()
+  const power = choosePower(state, 12, NO_MISS)
+  expect(power).toBeGreaterThanOrEqual(0)
+  expect(power).toBeLessThanOrEqual(1)
+  const mine = play(state, { angle: 12, power }).find((s) => s.id === 'bot')
+  expect(inTarget(mine)).toBe(true)
 })
