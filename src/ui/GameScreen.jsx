@@ -1,4 +1,4 @@
-// 게임 화면: 얼음판(캔버스) + 위쪽 점수판 + 아래쪽 안내 글
+// 게임 화면: 연못 배경 위 얼음판(캔버스) + 위쪽 점수판 + 아래쪽 안내 글
 // 경기 규칙은 rules/match.js, 썰매 움직임은 rules/physics.js가 정한다. 이 화면은 그 결과를 그리고 탭을 전달할 뿐이다.
 //
 // 조작 (골프 게임처럼): 화살표가 좌우로 흔들림 → 탭하면 각도 고정 → 게이지가 오르내림 → 탭하면 힘 고정, 출발
@@ -9,7 +9,8 @@ import { DT } from '../rules/sheet.js'
 import { chooseShot } from '../rules/bot.js'
 import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
-import { drawSheet, COLORS, ART } from './drawSheet.js'
+import { drawSheet, COLORS } from './drawSheet.js'
+import PondSheet from './PondSheet.jsx'
 import { useAnimationFrame } from './useAnimationFrame.js'
 
 // 컴퓨터 차례: 화살표·게이지를 적어도 이만큼(ms) 흔든 다음 멈춘다 (사람처럼 보이게)
@@ -141,19 +142,10 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
 
   const hint = hintText(match, names, stageView, mode) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
-    <div className="game" onPointerDown={handleTap}>
+    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap}>
       <ScoreBoard match={match} names={names} />
-      <div className="sheet-wrap">
-        <canvas
-          ref={canvasRef}
-          className="sheet"
-          width={ART.width}
-          height={ART.viewHeight}
-        />
-        {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
-      </div>
-      {hint && <p className="hint">{hint}</p>}
-    </div>
+      {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
+    </PondSheet>
   )
 }
 
