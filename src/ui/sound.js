@@ -84,6 +84,23 @@ function tone({ type = 'sine', from, to = from, at = 0, dur, vol = 1 }) {
   osc.stop(t0 + dur + 0.02)
 }
 
+// 부드럽게 미끄러지는 음 (슝~): 천천히 커졌다가 길게 작아진다. 끝으로 갈수록 음이 천천히 내려간다
+function glide({ from, to, dur, vol = 1 }) {
+  const ac = audioContext()
+  const t0 = ac.currentTime
+  const osc = ac.createOscillator()
+  const gain = ac.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(from, t0)
+  osc.frequency.setTargetAtTime(to, t0, dur / 3) // 처음엔 빨리, 나중엔 천천히 내려간다
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * vol, t0 + 0.08)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc.connect(gain).connect(ac.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
+}
+
 // 쉬익 소리 (얼음 위를 미끄러지는 바람 소리): 잡음을 거르개로 다듬는다
 function swish({ dur, from, to, vol = 1 }) {
   const ac = audioContext()
@@ -100,7 +117,7 @@ function swish({ dur, from, to, vol = 1 }) {
   filter.frequency.exponentialRampToValueAtTime(to, t0 + dur)
   const gain = ac.createGain()
   gain.gain.setValueAtTime(0.0001, t0)
-  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * vol, t0 + 0.04)
+  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * vol, t0 + 0.15)
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
   src.connect(filter).connect(gain).connect(ac.destination)
   src.start(t0)
@@ -108,8 +125,11 @@ function swish({ dur, from, to, vol = 1 }) {
 
 // 효과음 목록
 const SOUNDS = {
-  // 썰매 출발: 쉬익~
-  launch: () => swish({ dur: 0.55, from: 1800, to: 500, vol: 0.9 }),
+  // 썰매 출발: 슝~~ (높은 음에서 낮은 음으로 길게 미끄러지는 소리 + 아주 작은 바람 소리)
+  launch: () => {
+    glide({ from: 1100, to: 260, dur: 0.9, vol: 0.55 })
+    swish({ dur: 0.9, from: 900, to: 300, vol: 0.12 })
+  },
   // 썰매끼리 부딪힘: 나무 썰매가 딱!
   hit: () => {
     tone({ type: 'square', from: 520, to: 180, dur: 0.09, vol: 0.5 })
