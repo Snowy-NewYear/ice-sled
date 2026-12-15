@@ -69,10 +69,13 @@ export default function OnlineScreen({ onHome }) {
 // 친구와 하기 화면 (입구)
 function Entrance({ roomError, send, onBack }) {
   const [code, setCode] = useState('') // 입력한 방 코드 (대문자로 바꿔서 보여 준다)
+  // 오류 문구를 보여 줄지: 코드를 고치기 시작하면 숨기고, [들어가기]를 다시 누르면 보여 준다
+  const [showError, setShowError] = useState(true)
 
   // [들어가기] (입력 칸에서 엔터를 눌러도 같다)
   function join(e) {
     e.preventDefault() // 페이지가 새로 고쳐지지 않게
+    setShowError(true)
     send('room:join', { code })
   }
 
@@ -89,9 +92,12 @@ function Entrance({ roomError, send, onBack }) {
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          onChange={(e) => {
+            setCode(e.target.value.toUpperCase())
+            setShowError(false) // 코드를 고치면 이전 오류 문구는 지운다
+          }}
         />
-        {roomError && <div className="code-error">{ROOM_ERRORS[roomError]}</div>}
+        {showError && roomError && <div className="code-error">{ROOM_ERRORS[roomError]}</div>}
         <button className="btn btn-small" type="submit">들어가기</button>
       </form>
       <button className="btn btn-sub" onClick={onBack}>뒤로</button>

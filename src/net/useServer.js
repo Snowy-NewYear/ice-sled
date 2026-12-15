@@ -58,6 +58,8 @@ export function useServer({ name, animal }) {
 
   // 서버에 행동을 보낸다
   const send = (event, data) => {
+    // 방에 다시 들어가 볼 때는 이전 오류를 지운다 (서버의 새 대답을 기다리는 동안 옛 문구가 보이지 않게)
+    if (event === 'room:join') setRoomError(null)
     socketRef.current?.emit(event, data)
   }
 
