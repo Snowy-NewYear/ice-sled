@@ -1,7 +1,7 @@
 // 썰매 움직임(physics.js)과 얼음판 숫자(sheet.js) 자동 검사
 import { test, expect } from 'vitest'
-import { launch, step, isSettled } from '../physics.js'
-import { SLED_RADIUS, SHEET, MAX_SPEED, MAX_ANGLE, inTarget } from '../sheet.js'
+import { launch, step, isSettled, simulate, simulateTimed } from '../physics.js'
+import { SLED_RADIUS, SHEET, MAX_SPEED, MAX_ANGLE, DT, inTarget } from '../sheet.js'
 
 // 정해진 시간(초)만큼 step을 반복한다. 매 걸음 결과를 기록해서 돌려준다
 function run(sleds, seconds) {
@@ -74,4 +74,16 @@ test('과녁 안 판정은 바깥 원(반지름 50)까지', () => {
   expect(inTarget({ x: 50, y: 70 })).toBe(true)
   expect(inTarget({ x: 50, y: 120 })).toBe(true)
   expect(inTarget({ x: 50, y: 121 })).toBe(false)
+})
+
+test('simulateTimed: 멈춘 썰매 자리는 simulate와 같고, 걸린 시간은 걸음 수 x DT', () => {
+  const input = [launch(0, { angle: 0, power: 0.8 }, 'a'), sled({ id: 'b', owner: 1, x: 50, y: 40 })]
+  const timed = simulateTimed(input)
+  expect(timed.sleds).toEqual(simulate(input))
+  expect(timed.seconds).toBeGreaterThan(0)
+  expect(Math.abs(timed.seconds / DT - Math.round(timed.seconds / DT))).toBeLessThan(1e-9)
+})
+
+test('simulateTimed: 이미 멈춘 썰매뿐이면 0초', () => {
+  expect(simulateTimed([sled({ x: 50, y: 70 })]).seconds).toBe(0)
 })

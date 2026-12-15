@@ -16,8 +16,15 @@ const POWER_MIN = 0.5
 // 빗나감 크기 (한 가지 실력): 각도 ±10°, 힘 ±0.15
 // ("컴퓨터가 너무 잘한다"는 피드백으로 두 번 키웠다: ±2°·±0.03 → ±5°·±0.08 → 지금.
 //  빈 얼음판에서 과녁에 넣는 비율 약 40%)
-const ANGLE_MISS = 20
-const POWER_MISS = 0.3
+const BOT_MISS = { angle: 20, power: 0.3 }
+
+// 대신 던지기(시간 초과·끊김·나가기)의 빗나감: "컴퓨터와 하기"보다 훨씬 약하게 던진다.
+// 빈 얼음판에서 과녁에 넣는 비율을 10% 안팎으로 맞췄다 (시드 있는 무작위 200번 측정):
+//   BOT_MISS 약 35%, STAND_IN_MISS(각도 ±20°, 힘 ±1: 빗나감 값의 절반이 양쪽으로 퍼진다) 약 10%
+// 각도는 어차피 ±40°로 잘리니 각도 빗나감만 키워서는 35%에서 더 안 내려가서, 힘 빗나감을 크게 잡았다
+const STAND_IN_MISS = { angle: 40, power: 2 }
+
+export { BOT_MISS, STAND_IN_MISS }
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
 
@@ -57,7 +64,7 @@ function search(state, me, angles, powers, best) {
 }
 
 // 컴퓨터(state.current)가 던질 샷 { angle, power }을 고른다
-export function chooseShot(state, random = Math.random) {
+export function chooseShot(state, random = Math.random, miss = BOT_MISS) {
   const me = state.current
   // 1) 넓게 찾기
   let found = search(state, me,
@@ -71,7 +78,21 @@ export function chooseShot(state, random = Math.random) {
   const best = found.shot
   // 사람처럼 약간 빗나가게: random()이 0.5면 빗나감 0
   return {
-    angle: clamp(best.angle + (random() - 0.5) * ANGLE_MISS, -MAX_ANGLE, MAX_ANGLE),
-    power: clamp(best.power + (random() - 0.5) * POWER_MISS, 0, 1),
+    angle: clamp(best.angle + (random() - 0.5) * miss.angle, -MAX_ANGLE, MAX_ANGLE),
+    power: clamp(best.power + (random() - 0.5) * miss.power, 0, 1),
   }
+}
+
+// 각도는 이미 정해졌을 때(힘 단계 시간 초과) 그 각도로 과녁에 넣을 힘만 고른다
+export function choosePower(state, angle, random = Math.random, miss = STAND_IN_MISS) {
+  const me = state.current
+  const a = clamp(angle, -MAX_ANGLE, MAX_ANGLE)
+  // 1) 넓게, 2) 좁게 (각도는 하나로 고정)
+  let found = search(state, me, [a, a, 1], [POWER_MIN, 1, COARSE.powerStep],
+    { shot: { angle: a, power: 0.8 }, score: -Infinity })
+  const p = found.shot.power
+  found = search(state, me, [a, a, 1],
+    [p - FINE.powerSpan, p + FINE.powerSpan, FINE.powerStep], found)
+  // 힘만 약간 빗나가게: random()이 0.5면 빗나감 0
+  return clamp(found.shot.power + (random() - 0.5) * miss.power, 0, 1)
 }
