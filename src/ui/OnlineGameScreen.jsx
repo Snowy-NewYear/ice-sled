@@ -42,7 +42,8 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   const canvasRef = useRef(null)
   // 안내 글에 보여 줄 내 조준 단계 (ref의 stage와 같은 값)
   const [stageView, setStageView] = useState(null)
-  // 썰매가 움직이는 중인 던지기 (안내 글용): null | { standIn }
+  // 썰매가 움직이는 중인 던지기 (안내 글용): null | { standIn, away }
+  //   standIn: 컴퓨터가 대신 던졌는지, away: 던진 자리 사람이 끊겼거나 나갔는지
   const [throwing, setThrowing] = useState(null)
   // 남은 시간(초, 올림). 시간 제한이 없으면 null
   const [seconds, setSeconds] = useState(null)
@@ -74,7 +75,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     if (t && t.seq > g.seenSeq) {
       g.seenSeq = t.seq
       g.anim = { sleds: [...t.before, launch(t.owner, t.shot, t.id)], acc: 0, after: t.after }
-      setThrowing({ standIn: t.standIn })
+      setThrowing({ standIn: t.standIn, away: view.seats[t.owner].status !== 'playing' })
     }
     // 이 폰의 움직임이 늦어서 서버는 벌써 다음 단계(조준, 라운드 끝 등)면: 움직임을 바로 끝내고 서버 자리를 그린다
     if (g.anim && view.match.phase !== 'moving') {
@@ -206,10 +207,13 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
 // 아래쪽 안내 글
 function hintText(view, names, stage, throwing) {
   const match = view.match
-  if (throwing?.standIn) return '시간 초과! 컴퓨터가 대신 던져요'
+  // 컴퓨터가 대신 던졌다: 끊기거나 나간 자리면 그냥 대신, 접속 중인 사람이면 시간 초과
+  if (throwing?.standIn) return throwing.away ? '컴퓨터가 대신 던져요' : '시간 초과! 컴퓨터가 대신 던져요'
   if (throwing || match.phase === 'moving') return '쓩~'
   if (match.phase !== 'aim') return '' // 라운드 끝, 경기 끝: 알림 띠만 보여 준다
   if (isMyAim(view)) return stage === 'power' ? '게이지를 보고 탭! (힘)' : '화살표를 보고 탭! (방향)'
+  // 차례 사람이 끊겼거나 나갔으면 컴퓨터가 조준한다
+  if (view.seats[match.current].status !== 'playing') return '컴퓨터가 조준 중…'
   const who = names[match.current]
   return `${who}${iGa(who)} 조준 중…` // 받침에 따라 '이/가'
 }
