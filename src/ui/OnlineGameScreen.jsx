@@ -10,6 +10,9 @@ import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower } from './swing.js'
 import { drawSheet } from './drawSheet.js'
 import PondSheet from './PondSheet.jsx'
+import SettingsButton from './SettingsPanel.jsx'
+import { playSfx } from './sound.js'
+import { sfxEvents } from './sfxEvents.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 import { mySide } from '../net/perspective.js'
 import { myName, iGa } from '../net/nickname.js'
@@ -76,6 +79,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     if (t && t.seq > g.seenSeq) {
       g.seenSeq = t.seq
       g.anim = { sleds: [...t.before, launch(t.owner, t.shot, t.id)], acc: 0, after: t.after }
+      playSfx('launch') // 쉬익~
       setThrowing({ standIn: t.standIn, away: view.seats[t.owner].status !== 'playing' })
     }
     // 이 폰의 움직임이 늦어서 서버는 벌써 다음 단계(조준, 라운드 끝 등)면: 움직임을 바로 끝내고 서버 자리를 그린다
@@ -85,6 +89,10 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     }
 
     // 내 조준 단계를 서버에 맞춘다
+    // 라운드(또는 경기)가 막 끝났으면 띠링~
+    const ended = (p) => p === 'roundOver' || p === 'matchOver'
+    if (!first && ended(view.match.phase) && !ended(prev.match.phase)) playSfx('round')
+
     const wasAngle = !first && isMyAim(prev) && prev.stage === 'angle'
     if (isMyAim(view)) {
       if (view.stage === 'angle' && !wasAngle) {
@@ -109,7 +117,9 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
       a.acc += dt
       // 쌓인 시간을 DT 단위로 나눠 계산한다 (서버의 규칙 코드와 똑같은 걸음으로)
       while (a.acc >= DT) {
-        a.sleds = step(a.sleds)
+        const next = step(a.sleds)
+        for (const e of sfxEvents(a.sleds, next)) playSfx(e) // 부딪힘·벽 튕김 소리
+        a.sleds = next
         a.acc -= DT
         if (isSettled(a.sleds)) {
           g.anim = null // 다 멈췄다: 이제부터 서버가 정한 자리를 그린다
@@ -178,6 +188,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap}>
+      <SettingsButton />
       <ScoreBoard match={match} names={names} />
       {seconds !== null && (
         <div className="timer-wrap">

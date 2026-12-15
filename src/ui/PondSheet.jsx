@@ -43,6 +43,7 @@ export default function PondSheet({ canvasRef, hint, onPointerDown, children }) 
           className="sheet"
           width={LANE.width}
           height={LANE.height}
+          data-ice-top={L.iceTop} // 얼음이 끝나는 줄(칸): drawSheet가 썰매를 여기서 사라지게 그린다
           style={{ left: L.lane.left, top: L.lane.top, width: L.lane.width, height: L.lane.height }}
         />
       )}
