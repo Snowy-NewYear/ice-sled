@@ -4,7 +4,7 @@ import { io as connect } from 'socket.io-client'
 import { createServer } from '../index.js'
 
 // 짧은 시간 설정. 컴퓨터 대신 던지기(계산이 무겁다)는 테스트 중에 일어나지 않게 아주 길게 둔다
-const FAST = { turnMs: 60000, botDelayMs: 60000, roundPauseMs: 20, settlePadMs: 10, emptyGraceMs: 60000 }
+const FAST = { turnMs: 60000, botDelayMs: 60000, roundPauseMs: 20, settlePadMs: 10, emptyGraceMs: 60000, roomGraceMs: 500 }
 let server
 const sockets = []
 
@@ -132,22 +132,64 @@ test('게임 중 끊겼다가 resume: true로 다시 오면 게임으로, resume
   expect(b.log.filter((e) => e.event === 'game' && e.data.seats[seatA].status === 'away' && !e.used)).toEqual([])
 })
 
-test('방장이 방에서 끊기면 방이 없어진다 (그 코드로 들어가면 notFound)', async () => {
-  const a = connectAs('a')
+// 방을 만들고 방장(a)이 끊긴다. 서버가 끊김을 알아챌 때까지 잠깐 기다린다
+async function hostLeavesRoom() {
+  const a = connectAs('a', { name: '하나' })
   await waitFor(a, 'where', place('entrance'))
   a.emit('room:create')
   const { code } = await waitFor(a, 'room')
   a.disconnect()
+  await new Promise((r) => setTimeout(r, 100))
+  return code
+}
+
+test('방장이 방에서 끊겨도 1분(테스트는 짧게) 동안은 방이 남아 친구가 들어오면 시작, 방장은 resume으로 게임에 돌아온다', async () => {
+  const code = await hostLeavesRoom()
+  const b = connectAs('b', { name: '두리' })
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('room:join', { code })
+  await waitFor(b, 'where', place('game'))
+  // 방장 자리는 '끊김'으로 시작한다 (차례가 오면 컴퓨터가 대신 던진다)
+  const vb = await waitFor(b, 'game', (v) => v.seats[0].status === 'away')
+  expect(vb.seats.map((s) => s.name)).toEqual(['하나', '두리'])
+  // 방장이 같은 페이지로 돌아오면(resume: true) 게임으로
+  const a2 = connectAs('a', { name: '하나', resume: true })
+  await waitFor(a2, 'where', place('game'))
+  expect((await waitFor(a2, 'game')).mySeat).toBe(0)
+  await waitFor(b, 'game', (v) => v.seats[0].status === 'playing')
+})
+
+test('방장이 방에서 끊겼다가 시간 안에 resume: true로 돌아오면 같은 코드의 기다리는 화면으로', async () => {
+  const code = await hostLeavesRoom()
+  const a2 = connectAs('a', { resume: true })
+  await waitFor(a2, 'where', place('room'))
+  expect(await waitFor(a2, 'room')).toEqual({ code })
+  // 남겨 둔 시간이 지나도 방은 그대로 (돌아왔으니 예약이 취소됐다)
+  await new Promise((r) => setTimeout(r, FAST.roomGraceMs + 200))
   const b = connectAs('b')
   await waitFor(b, 'where', place('entrance'))
-  // 서버가 끊김을 알아챌 때까지 조금 기다리며 여러 번 해 본다
-  let error
-  for (let i = 0; i < 20 && error !== 'notFound'; i++) {
-    b.emit('room:join', { code })
-    error = (await waitFor(b, 'room:error', () => true, 1000).catch(() => ({}))).error
-    if (error !== 'notFound') await new Promise((r) => setTimeout(r, 50))
-  }
-  expect(error).toBe('notFound')
+  b.emit('room:join', { code })
+  await waitFor(a2, 'where', place('game'))
+  await waitFor(b, 'where', place('game'))
+})
+
+test('방장이 끊긴 채로 남겨 둔 시간이 지나면 방이 없어진다 (그 코드로 들어가면 notFound)', async () => {
+  const code = await hostLeavesRoom()
+  await new Promise((r) => setTimeout(r, FAST.roomGraceMs + 200))
+  const b = connectAs('b')
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('room:join', { code })
+  expect(await waitFor(b, 'room:error')).toEqual({ error: 'notFound' })
+})
+
+test('방장이 페이지를 새로 고치면(resume: false) 방을 나가고 입구로 (그 코드로 들어가면 notFound)', async () => {
+  const code = await hostLeavesRoom()
+  const a2 = connectAs('a', { resume: false })
+  await waitFor(a2, 'where', place('entrance'))
+  const b = connectAs('b')
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('room:join', { code })
+  expect(await waitFor(b, 'room:error')).toEqual({ error: 'notFound' })
 })
 
 test('방에서 room:leave → 입구, 방이 없어진다', async () => {

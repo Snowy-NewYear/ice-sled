@@ -17,11 +17,13 @@ function cleanName(name) {
 const cleanAnimal = (animal) => (ANIMALS.includes(animal) ? animal : 'rabbit')
 
 // timing: 게임 한 판의 시간 설정 (테스트에서 짧게 줄 때 쓴다. 없으면 game.js의 기본값)
+//   roomGraceMs: 방장이 기다리다 끊겼을 때 방을 남겨 두는 시간 (기본 1분)
 export function createHub(io, timing = {}) {
-  const { turnMs, botDelayMs, roundPauseMs, settlePadMs, emptyGraceMs } = timing
-  // playerId → { playerId, name, animal, socket, place, gameId }
+  const { turnMs, botDelayMs, roundPauseMs, settlePadMs, emptyGraceMs, roomGraceMs = 60000 } = timing
+  // playerId → { playerId, name, animal, socket, place, gameId, roomTimer }
   //   place: 'entrance'(입구) | 'room'(방에서 친구를 기다리는 중) | 'game'(게임 화면) | 'away'(게임 중 끊김)
   //   gameId: 나가지 않은 게임이 있으면 그 번호
+  //   roomTimer: 방장이 기다리다 끊겼을 때, 1분 뒤 방을 없애는 예약 (없으면 null)
   const people = new Map()
   const games = new Map() // gameId → { game, players: [playerId], names: [이름], code }
   let nextGameId = 1
@@ -31,6 +33,12 @@ export function createHub(io, timing = {}) {
   function moveTo(person, place) {
     person.place = place
     person.socket?.emit('where', { place })
+  }
+
+  // 방을 없애는 예약을 취소한다 (방장이 돌아왔거나, 친구가 들어왔거나, 방을 나갔을 때)
+  function cancelRoomTimer(person) {
+    clearTimeout(person.roomTimer)
+    person.roomTimer = null
   }
 
   // 게임 화면을 보는 사람들에게 각자의 자리 번호(mySeat)와 함께 게임 모습을 보낸다
@@ -62,12 +70,21 @@ export function createHub(io, timing = {}) {
       onUpdate: () => sendGame(id),
       onEnd: ({ winner, history }) => endGame(id, winner, history),
     })
+    const awayIds = [] // 방에서 기다리다 끊긴 채로 게임이 시작된 사람 (방장)
     for (const playerId of entry.players) {
       const person = people.get(playerId)
       person.gameId = id
-      moveTo(person, 'game')
+      cancelRoomTimer(person)
+      if (person.socket) {
+        moveTo(person, 'game')
+      } else {
+        person.place = 'away' // 돌아오면(resume) 게임으로 들어온다
+        awayIds.push(playerId)
+      }
     }
     entry.game.start() // 시작하면서 첫 게임 모습을 보낸다
+    // 끊긴 사람의 자리는 "끊김"으로: 차례가 오면 컴퓨터가 대신 던진다
+    for (const playerId of awayIds) entry.game.setConnected(playerId, false)
   }
 
   // 게임이 끝났다: 아직 그 게임에 있는 사람들에게 결과를 알리고 입구로 보낸다
@@ -115,7 +132,7 @@ export function createHub(io, timing = {}) {
         old.disconnect(true)
       }
       if (!person) {
-        person = { playerId, name: '친구', animal: 'rabbit', socket: null, place: 'entrance', gameId: null }
+        person = { playerId, name: '친구', animal: 'rabbit', socket: null, place: 'entrance', gameId: null, roomTimer: null }
         people.set(playerId, person)
       }
       person.socket = socket
@@ -137,12 +154,16 @@ export function createHub(io, timing = {}) {
         return
       }
       person.gameId = null
-      // 방에서 친구를 기다리던 중에 새 창으로 왔으면 그 방을 다시 보여 준다
+      // 방에서 친구를 기다리던 중이었다면:
+      // 같은 페이지로 돌아왔으면(resume: true) 그 방을 다시 보여 주고,
+      // 페이지를 새로 고쳤으면(resume: false) 방을 나간다 (게임과 같은 "새로 고침 = 돌아가지 않음" 규칙)
       const code = person.place === 'room' ? rooms.codeOf(playerId) : null
-      if (code) {
+      cancelRoomTimer(person)
+      if (code && resume === true) {
         moveTo(person, 'room')
         socket.emit('room', { code })
       } else {
+        if (code) rooms.leave(playerId)
         moveTo(person, 'entrance')
       }
     }))
@@ -170,6 +191,7 @@ export function createHub(io, timing = {}) {
     // 친구를 기다리다 방에서 나간다 (방이 없어진다)
     on('room:leave', () => {
       if (person.place !== 'room') return
+      cancelRoomTimer(person)
       rooms.leave(person.playerId)
       moveTo(person, 'entrance')
     })
@@ -193,11 +215,24 @@ export function createHub(io, timing = {}) {
       entry.game.leave(person.playerId)
     })
 
-    // 연결이 끊겼다: 방에 있었으면 방을 나가고, 게임 중이었으면 "끊김"으로 알린다
+    // 연결이 끊겼다: 방에서 기다리던 중이면 방을 1분 남겨 두고, 게임 중이었으면 "끊김"으로 알린다
     socket.on('disconnect', safe(() => {
       if (!person || socket.data.replaced || person.socket !== socket) return
       person.socket = null
-      if (person.place === 'room') rooms.leave(person.playerId)
+      if (person.place === 'room') {
+        // 코드를 보내려고 카톡 등에 다녀오는 중일 수 있다: 그사이 친구가 들어오면 그대로 시작한다
+        const gone = person
+        cancelRoomTimer(gone)
+        gone.roomTimer = setTimeout(() => {
+          gone.roomTimer = null
+          // 1분 안에 돌아오지 않았고 친구도 오지 않았다: 방을 없앤다
+          if (gone.place === 'room' && !gone.socket) {
+            rooms.leave(gone.playerId)
+            gone.place = 'entrance'
+          }
+        }, roomGraceMs)
+        return // place는 'room' 그대로 (돌아오면 방을 다시 보여 준다)
+      }
       const entry = games.get(person.gameId)
       if (entry) {
         person.place = 'away'
@@ -209,10 +244,11 @@ export function createHub(io, timing = {}) {
   })
 
   return {
-    // 서버를 끌 때: 진행 중인 게임의 예약을 모두 멈춘다
+    // 서버를 끌 때: 진행 중인 게임의 예약과 방을 없애는 예약을 모두 멈춘다
     close() {
       for (const entry of games.values()) entry.game.stop()
       games.clear()
+      for (const person of people.values()) cancelRoomTimer(person) // 방을 없애는 예약도 멈춘다
     },
   }
 }

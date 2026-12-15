@@ -7,7 +7,7 @@ import { Server } from 'socket.io'
 import { createHub } from './hub.js'
 
 // 서버를 켠다. port에 0을 주면 비어 있는 아무 포트나 쓴다 (테스트용)
-// timing: 게임 한 판의 시간 설정 (테스트에서 짧게 줄 때만 쓴다)
+// timing: 게임 한 판의 시간 설정과 방장이 끊겼을 때 방을 남겨 두는 시간(roomGraceMs) (테스트에서 짧게 줄 때만 쓴다)
 export function createServer({ port = 3002, allowedOrigin = '*', timing = {} } = {}) {
   // 주소로 직접 들어오면 서버가 켜져 있다는 글만 보여 준다 (호스팅 서비스의 상태 확인용)
   const httpServer = http.createServer((req, res) => {
