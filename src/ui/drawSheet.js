@@ -1,13 +1,14 @@
 // 얼음판 그리기 (캔버스)
-// 배경(public/art/board.png)과 동물 그림(public/art/animals.png)은 눈꽃마을 맵 그림으로 만들었다
-// (scripts/make_art.py). 그 위에 썰매·조준 화살표·힘 게이지를 그린다.
+// 캔버스에는 얼음판(100×420칸)만 그린다: 과녁, 썰매, 조준 화살표, 힘 게이지.
+// 연못 배경 그림은 캔버스 뒤에 CSS로 깐다 (PondSheet.jsx, pond.js). 캔버스는 투명하다.
+// 동물 그림(public/art/animals.png)은 눈꽃마을 맵 그림으로 만들었다 (scripts/make_art.py).
 // 작은 캔버스에 그린 뒤 CSS로 늘려서(image-rendering: pixelated) 픽셀아트처럼 보이게 한다.
-import { START, SLED_RADIUS, MAX_ANGLE } from '../rules/sheet.js'
+import { SHEET, TARGET, START, SLED_RADIUS, MAX_ANGLE } from '../rules/sheet.js'
 import { ANIMALS } from '../net/character.js'
 
-// 배경 그림의 크기와 얼음판 위치 (scripts/make_art.py 와 같아야 한다)
-// viewTop, viewHeight: 화면에 보여 줄 부분. 얼음판 위아래의 남는 눈밭을 잘라서 얼음판을 크게 보여 준다
-export const ART = { width: 340, height: 900, padX: 70, padTop: 30, scale: 2, viewTop: 22, viewHeight: 858 }
+// 캔버스 크기: 1칸 = 2픽셀
+const SCALE = 2
+export const LANE = { width: SHEET.width * SCALE, height: SHEET.height * SCALE }
 
 // 플레이어 색 (썰매 좌석, 화살표, 점수판): 0 = 빨강(나), 1 = 파랑(상대)
 export const COLORS = [
@@ -135,28 +136,43 @@ function drawAim(ctx, aim, scale) {
   }
 }
 
-// 화면 전체를 그린다.
+// 과녁: 보내 준 그림처럼 흰 바깥 원(남색 테두리), 분홍 가운데 원, 진분홍 중심에 흰 별
+function drawTarget(ctx, scale) {
+  const cx = TARGET.x * scale
+  const cy = TARGET.y * scale
+  const looks = [
+    { fill: '#f4f6fb', line: '#3f4f8f' },
+    { fill: '#f8c4d0', line: '#d8476e' },
+    { fill: '#d8476e', line: '#b23258' },
+  ]
+  TARGET.rings.forEach((r, i) => {
+    ctx.beginPath()
+    ctx.arc(cx, cy, r * scale - 1, 0, Math.PI * 2)
+    ctx.fillStyle = looks[i].fill
+    ctx.fill()
+    ctx.lineWidth = 2
+    ctx.strokeStyle = looks[i].line
+    ctx.stroke()
+  })
+  ctx.fillStyle = '#ffffff'
+  ctx.font = '700 16px sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('*', cx, cy + 3)
+  ctx.textAlign = 'start' // 다른 글씨(힘 게이지 '과녁')에 영향 없게 되돌린다
+}
+
+// 얼음판 전체를 그린다.
 // sleds: 그릴 썰매들, animals: [플레이어0 동물, 플레이어1 동물]
 // aim: 조준 중이면 { angle, power, stage, owner }, 아니면 null
 export function drawSheet(ctx, { sleds, aim, animals }) {
-  const { scale, padX, padTop } = ART
   ctx.imageSmoothingEnabled = false
-  ctx.save()
-  ctx.translate(0, -ART.viewTop) // 보여 줄 부분만 캔버스에 들어오게 위로 올린다
-  const board = image('board')
-  if (board) ctx.drawImage(board, 0, 0)
-  else {
-    ctx.fillStyle = '#c5ddee' // 그림을 불러오는 동안
-    ctx.fillRect(0, 0, ART.width, ART.height)
-  }
-  ctx.save()
-  ctx.translate(padX, padTop) // 이제부터 (0,0)이 얼음판 왼쪽 위
+  ctx.clearRect(0, 0, LANE.width, LANE.height) // 투명하게 지워서 뒤의 배경 그림이 보이게
+  drawTarget(ctx, SCALE)
   // 위쪽에 있는 썰매부터 그려야 아래 썰매의 동물이 위 썰매를 자연스럽게 가린다
   const list = [...sleds]
   if (aim) list.push({ owner: aim.owner, x: START.x, y: START.y, waiting: true }) // 던질 썰매
   list.sort((a, b) => a.y - b.y)
-  if (aim) drawAim(ctx, aim, scale)
-  for (const s of list) drawSled(ctx, s, animals[s.owner], scale)
-  ctx.restore()
-  ctx.restore()
+  if (aim) drawAim(ctx, aim, SCALE)
+  for (const s of list) drawSled(ctx, s, animals[s.owner], SCALE)
 }

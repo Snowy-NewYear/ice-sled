@@ -8,7 +8,8 @@ import { launch, step, isSettled } from '../rules/physics.js'
 import { DT, START } from '../rules/sheet.js'
 import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower } from './swing.js'
-import { drawSheet, ART } from './drawSheet.js'
+import { drawSheet } from './drawSheet.js'
+import PondSheet from './PondSheet.jsx'
 import { useAnimationFrame } from './useAnimationFrame.js'
 import { mySide } from '../net/perspective.js'
 import { myName, iGa } from '../net/nickname.js'
@@ -176,7 +177,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   const match = view.match
   const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
-    <div className="game" onPointerDown={handleTap}>
+    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap}>
       <ScoreBoard match={match} names={names} />
       {seconds !== null && (
         <div className="timer-wrap">
@@ -190,17 +191,8 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
       >
         나가기
       </button>
-      <div className="sheet-wrap">
-        <canvas
-          ref={canvasRef}
-          className="sheet"
-          width={ART.width}
-          height={ART.viewHeight}
-        />
-        {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
-      </div>
-      {hint && <p className="hint">{hint}</p>}
-    </div>
+      {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
+    </PondSheet>
   )
 }
 
