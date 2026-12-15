@@ -1,0 +1,108 @@
+// 친구와 하기 (온라인 1대1): 서버에 접속해서 지금 있는 곳에 맞는 화면을 보여 준다
+//   서버 연결 중 → 친구와 하기 화면(방 만들기 / 코드로 들어가기) → 기다리는 화면(방 코드) → 게임 → 결과
+// 이 화면이 사라지면(시작 화면으로 돌아가면) 서버 연결도 끊긴다.
+import { useEffect, useRef, useState } from 'react'
+import { useServer } from '../net/useServer.js'
+import { swapSeat } from '../net/perspective.js'
+import { myName } from '../net/nickname.js'
+import { myAnimal } from '../net/character.js'
+import OnlineGameScreen from './OnlineGameScreen.jsx'
+import ResultScreen from './ResultScreen.jsx'
+
+// 방 들어가기 오류 문구
+const ROOM_ERRORS = {
+  notFound: '없는 방 코드예요',
+  full: '이미 두 명이 들어간 방이에요',
+}
+
+// onHome: 시작 화면으로 돌아가기
+export default function OnlineScreen({ onHome }) {
+  const { status, place, room, roomError, game, gameOver, send } = useServer({ name: myName(), animal: myAnimal() })
+  // 마지막으로 받은 내 자리 번호 (경기 결과를 내 쪽에서 보이게 바꿀 때 쓴다)
+  const mySeatRef = useRef(0)
+  useEffect(() => {
+    if (game) mySeatRef.current = game.mySeat
+  }, [game])
+
+  // 경기 결과 ([처음으로]만)
+  if (gameOver) {
+    const result = toMySide(gameOver, mySeatRef.current)
+    return <ResultScreen match={result} names={result.names} onHome={onHome} />
+  }
+
+  // 서버에 아직 연결되지 않았다
+  if (status !== 'online' || place === null) {
+    return (
+      <div className="menu">
+        <p className="menu-text">
+          {status === 'waking' ? '서버를 깨우는 중… (30초쯤 걸릴 수 있어요)' : '서버에 연결하는 중…'}
+        </p>
+        <button className="btn btn-sub" onClick={onHome}>뒤로</button>
+      </div>
+    )
+  }
+
+  if (place === 'game' && game) return <OnlineGameScreen game={game} send={send} onLeave={onHome} />
+
+  // 방을 만들고 친구를 기다리는 중
+  if (place === 'room' && room) {
+    return (
+      <div className="menu">
+        <h1 className="title title-small">방 코드</h1>
+        <div className="card room-card">
+          <div className="room-code">{room.code}</div>
+          <div className="room-tip">친구에게 이 코드를 알려 주세요</div>
+        </div>
+        <p className="menu-text">친구를 기다리는 중…</p>
+        <button className="btn btn-sub" onClick={() => send('room:leave')}>취소</button>
+      </div>
+    )
+  }
+
+  // 입구: 방 만들기 / 친구 방에 들어가기
+  return <Entrance roomError={roomError} send={send} onBack={onHome} />
+}
+
+// 친구와 하기 화면 (입구)
+function Entrance({ roomError, send, onBack }) {
+  const [code, setCode] = useState('') // 입력한 방 코드 (대문자로 바꿔서 보여 준다)
+
+  // [들어가기] (입력 칸에서 엔터를 눌러도 같다)
+  function join(e) {
+    e.preventDefault() // 페이지가 새로 고쳐지지 않게
+    send('room:join', { code })
+  }
+
+  return (
+    <div className="menu">
+      <h1 className="title title-small">친구와 하기</h1>
+      <button className="btn" onClick={() => send('room:create')}>방 만들기</button>
+      <form className="card join-card" onSubmit={join}>
+        <div className="join-label">친구 방에 들어가기</div>
+        <input
+          className="code-input"
+          value={code}
+          maxLength={4}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+        />
+        {roomError && <div className="code-error">{ROOM_ERRORS[roomError]}</div>}
+        <button className="btn btn-small" type="submit">들어가기</button>
+      </form>
+      <button className="btn btn-sub" onClick={onBack}>뒤로</button>
+    </div>
+  )
+}
+
+// 서버의 경기 결과(자리 0·1 기준)를 "나 = 0"으로 바꾼다 (게임 화면의 mySide와 같은 방법)
+// 이름도 [내 이름, 상대 이름] 순서가 된다
+function toMySide({ winner, history, names }, mySeat) {
+  if (mySeat !== 1) return { winner, history, names }
+  return {
+    winner: swapSeat(winner),
+    history: history.map((h) => ({ ...h, winner: swapSeat(h.winner) })),
+    names: [names[1], names[0]],
+  }
+}

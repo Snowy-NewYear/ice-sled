@@ -169,7 +169,7 @@ function hintText(match, names, stage, mode) {
 }
 
 // 위쪽 점수판: 두 사람 이름, 승수, 남은 썰매, 라운드
-function ScoreBoard({ match, names }) {
+export function ScoreBoard({ match, names }) {
   const roundLabel = match.shootout ? '승부차기' : `${Math.min(match.round, 3)} 라운드`
   return (
     <header className="scoreboard card">
@@ -187,7 +187,7 @@ function ScoreBoard({ match, names }) {
 }
 
 // 라운드가 끝났을 때 결과 알림
-function RoundBanner({ match, names }) {
+export function RoundBanner({ match, names }) {
   const last = match.history[match.history.length - 1]
   const text = last.winner === null ? '무승부' : `${names[last.winner]} 라운드 승리!`
   return <div className="banner">{text}</div>

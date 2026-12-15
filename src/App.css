@@ -191,3 +191,75 @@ body {
 }
 .rounds li { display: flex; justify-content: space-between; padding: 4px 0; font-size: 15px; }
 .rounds li + li { border-top: 1px dashed var(--tan); }
+
+/* ── 친구와 하기 (온라인) ── */
+/* 작은 제목: 친구와 하기, 방 코드 */
+.title-small { font-size: 40px; }
+/* 친구 방에 들어가기 카드 */
+.join-card {
+  width: 230px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.join-label { font-weight: 700; }
+/* 방 코드 입력 칸: 큰 글씨, 글자 사이를 띄워서 */
+.code-input {
+  font-family: var(--font-title);
+  font-size: 30px;
+  letter-spacing: 0.3em;
+  border: 2px solid var(--tan);
+  border-radius: 8px;
+  padding: 4px 8px 4px 16px;
+  background: #fff;
+  color: var(--ink);
+  width: 150px;
+  text-align: center;
+  text-transform: uppercase;
+  outline: none;
+  user-select: text; /* 화면 전체는 글자 선택을 막았지만, 입력 칸은 쓸 수 있어야 한다 */
+  -webkit-user-select: text;
+}
+.code-input:focus { border-color: var(--purple-light); }
+/* 방 들어가기 오류 문구 (빨강) */
+.code-error { color: #d0453a; font-size: 14px; font-weight: 700; }
+/* 카드 안의 작은 버튼 */
+.btn-small { width: 180px; min-height: 44px; font-size: 18px; }
+/* 기다리는 화면: 방 코드 카드 */
+.room-card { width: 230px; padding: 14px; box-sizing: border-box; text-align: center; }
+.room-code {
+  font-family: var(--font-title);
+  font-size: 46px;
+  letter-spacing: 0.25em;
+  padding-left: 0.25em; /* 글자 사이 띄움 때문에 한쪽으로 쏠리지 않게 */
+  color: var(--purple-dark);
+}
+.room-tip { margin-top: 6px; font-size: 15px; }
+
+/* 온라인 게임: 점수판 바로 아래 가운데 남은 시간 */
+.timer-wrap {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+}
+.timer { padding: 2px 12px; font-family: var(--font-title); font-size: 20px; color: var(--purple-dark); }
+.timer.urgent { color: #d0453a; } /* 5초 이하면 빨강 */
+/* 온라인 게임: 점수판 아래 오른쪽 작은 [나가기] */
+.leave-btn {
+  position: absolute;
+  top: 50px;
+  right: 12px;
+  width: auto;
+  min-height: 30px;
+  padding: 2px 12px 4px;
+  font-size: 14px;
+  z-index: 2;
+}

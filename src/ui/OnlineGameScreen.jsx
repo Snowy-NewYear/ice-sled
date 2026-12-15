@@ -1,0 +1,200 @@
+// 온라인 게임 화면: 얼음판(캔버스) + 위쪽 점수판·남은 시간·[나가기] + 아래쪽 안내 글
+// 경기 진행은 서버가 정한다. 이 화면은 서버가 보낸 모습(view)을 그리고, 내 탭(각도·힘)을 서버에 보낼 뿐이다.
+//
+// - 나는 늘 자리 0(빨강)으로 보이게 mySide로 바꿔서 그린다
+// - 던진 썰매는 서버가 보낸 lastThrow로 폰에서 움직여 보여 주고, 멈추면 서버가 정한 자리(after)로 맞춘다
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { launch, step, isSettled } from '../rules/physics.js'
+import { DT, START } from '../rules/sheet.js'
+import { guidePower } from '../rules/guide.js'
+import { swingAngle, swingPower } from './swing.js'
+import { drawSheet, ART } from './drawSheet.js'
+import { useAnimationFrame } from './useAnimationFrame.js'
+import { mySide } from '../net/perspective.js'
+import { ScoreBoard, RoundBanner } from './GameScreen.jsx'
+
+// 내가 직접 조준할 차례인지 (컴퓨터가 대신 두는 중이면 아니다)
+const isMyAim = (v) => v.match.phase === 'aim' && v.match.current === 0 && !v.standIn && v.stage !== null
+
+// game: 서버가 보낸 모습 (mySeat 포함), send: 서버에 보내기, onLeave: [나가기] 뒤 시작 화면으로
+export default function OnlineGameScreen({ game, send, onLeave }) {
+  // 내 쪽에서 본 모습 (나 = 자리 0)
+  const view = useMemo(() => mySide(game, game.mySeat), [game])
+  const names = [view.seats[0].name, view.seats[1].name]
+  const animals = [view.seats[0].animal, view.seats[1].animal]
+
+  // 매 프레임 바뀌는 값은 화면을 다시 그리지 않도록 ref에 둔다
+  const live = useRef({
+    view, // 최신 모습
+    viewAt: performance.now(), // 최신 모습을 받은 시각 (남은 시간을 줄여 보일 때 쓴다)
+    // 이미 본 던지기 번호. 처음 받은 모습에 이미 던지기가 있으면(다시 접속 등) 다시 보여 주지 않는다
+    seenSeq: view.lastThrow?.seq ?? 0,
+    anim: null, // 움직여 보여 주는 중인 던지기 { sleds, acc, after }
+    stage: null, // 내 조준 단계: 'angle' | 'power' | null
+    stageStart: performance.now(), // 지금 조준 단계가 시작된 시각
+    angle: 0, // 고정한 각도
+    guide: 0, // 힘 가이드: 고정한 각도로 과녁 정중앙에 멈추는 힘 (0~1)
+    sentPower: null, // 서버에 보낸 힘 (보낸 뒤에는 게이지를 멈춰 두고 탭을 무시한다)
+  })
+  const canvasRef = useRef(null)
+  // 안내 글에 보여 줄 내 조준 단계 (ref의 stage와 같은 값)
+  const [stageView, setStageView] = useState(null)
+  // 썰매가 움직이는 중인 던지기 (안내 글용): null | { standIn }
+  const [throwing, setThrowing] = useState(null)
+  // 남은 시간(초, 올림). 시간 제한이 없으면 null
+  const [seconds, setSeconds] = useState(null)
+
+  // 내 조준 단계를 바꾼다 (ref와 화면 둘 다)
+  function setStage(stage) {
+    live.current.stage = stage
+    live.current.stageStart = performance.now()
+    setStageView(stage)
+  }
+
+  // 서버에서 새 모습이 올 때마다
+  useEffect(() => {
+    const g = live.current
+    const prev = g.view
+    const first = prev === view // 처음 그릴 때
+    g.view = view
+    g.viewAt = performance.now()
+    g.sentPower = null // 서버 상태가 바뀌었으니 다시 탭을 받는다
+
+    // 새 던지기: 던지기 전 썰매 + 방금 출발한 썰매부터 움직여 보여 준다
+    const t = view.lastThrow
+    if (t && t.seq > g.seenSeq) {
+      g.seenSeq = t.seq
+      g.anim = { sleds: [...t.before, launch(t.owner, t.shot, t.id)], acc: 0, after: t.after }
+      setThrowing({ standIn: t.standIn })
+    }
+
+    // 내 조준 단계를 서버에 맞춘다
+    const wasAngle = !first && isMyAim(prev) && prev.stage === 'angle'
+    if (isMyAim(view)) {
+      if (view.stage === 'angle' && !wasAngle) {
+        setStage('angle') // 새 조준: 화살표를 처음부터 흔든다
+      } else if (view.stage === 'power' && g.stage !== 'power') {
+        // 서버는 이미 힘 단계인데 화면은 아직이면 서버가 고정한 각도로 맞춘다
+        g.angle = view.lockedAngle
+        g.guide = guidePower(g.angle)
+        setStage('power')
+      }
+    } else if (g.stage !== null) {
+      setStage(null) // 내 차례가 아니다 (던졌거나, 시간 초과, 라운드 끝 등)
+    }
+  }, [view])
+
+  // 매 프레임: 움직이는 썰매 계산 + 남은 시간 + 얼음판 그리기
+  useAnimationFrame((dt, now) => {
+    const g = live.current
+    const v = g.view
+    if (g.anim) {
+      const a = g.anim
+      a.acc += dt
+      // 쌓인 시간을 DT 단위로 나눠 계산한다 (서버의 규칙 코드와 똑같은 걸음으로)
+      while (a.acc >= DT) {
+        a.sleds = step(a.sleds)
+        a.acc -= DT
+        if (isSettled(a.sleds)) {
+          g.anim = null // 다 멈췄다: 이제부터 서버가 정한 자리를 그린다
+          setThrowing(null)
+          break
+        }
+      }
+    }
+
+    // 남은 시간: 받은 값에서 받은 뒤 흐른 시간만큼 빼서 보여 준다
+    if (v.turnMsLeft === null || v.turnMsLeft === undefined) setSeconds(null)
+    else setSeconds(Math.ceil(Math.max(0, v.turnMsLeft - (now - g.viewAt)) / 1000))
+
+    const canvas = canvasRef.current
+    if (!canvas) return
+    // 그릴 썰매: 움직이는 중이면 폰에서 계산한 자리, 멈췄는데 서버가 아직 정리 전이면 서버가 정한 멈출 자리
+    let sleds = v.match.sleds
+    if (g.anim) sleds = g.anim.sleds
+    else if (v.match.phase === 'moving' && v.lastThrow) sleds = v.lastThrow.after
+    let aim = null
+    if (v.match.phase === 'aim') {
+      if (isMyAim(v) && g.stage) {
+        const t = now - g.stageStart
+        aim = {
+          owner: 0,
+          stage: g.stage,
+          angle: g.stage === 'angle' ? swingAngle(t) : g.angle,
+          power: g.stage === 'power' ? (g.sentPower ?? swingPower(t)) : 0,
+          guide: g.guide,
+        }
+      } else {
+        // 상대(또는 컴퓨터) 차례: 화살표·게이지 없이 출발 자리의 썰매만 그린다
+        sleds = [...sleds, { owner: v.match.current, x: START.x, y: START.y, waiting: true }]
+      }
+    }
+    drawSheet(canvas.getContext('2d'), { sleds, aim, animals })
+  })
+
+  // 화면을 탭했을 때: 내 차례면 각도 → 힘 순서로 고정해서 서버에 보낸다
+  function handleTap() {
+    const g = live.current
+    if (!isMyAim(g.view) || !g.stage) return // 내 차례가 아니면 무시
+    if (g.sentPower !== null) return // 힘을 이미 보냈으면 서버 답을 기다린다 (연타 방지)
+    const t = performance.now() - g.stageStart
+    if (g.stage === 'angle') {
+      const angle = swingAngle(t)
+      g.angle = angle
+      g.guide = guidePower(angle) // 이 방향으로 과녁 정중앙에 멈추는 힘
+      setStage('power')
+      send('game:angle', { angle })
+    } else {
+      const power = swingPower(t)
+      g.sentPower = power
+      send('game:power', { power })
+    }
+  }
+
+  // [나가기]: 한 번 물어본 뒤 나간다
+  function handleLeave() {
+    if (!window.confirm('게임에서 나갈까요? 남은 경기는 컴퓨터가 이어서 해요')) return
+    send('game:leave')
+    onLeave()
+  }
+
+  const match = view.match
+  const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
+  return (
+    <div className="game" onPointerDown={handleTap}>
+      <ScoreBoard match={match} names={names} />
+      {seconds !== null && (
+        <div className="timer-wrap">
+          <span className={`timer card ${seconds <= 5 ? 'urgent' : ''}`}>⏱ {seconds}</span>
+        </div>
+      )}
+      <button
+        className="btn btn-sub leave-btn"
+        onPointerDown={(e) => e.stopPropagation()} // 버튼을 눌러도 얼음판 탭으로 치지 않게
+        onClick={handleLeave}
+      >
+        나가기
+      </button>
+      <div className="sheet-wrap">
+        <canvas
+          ref={canvasRef}
+          className="sheet"
+          width={ART.width}
+          height={ART.viewHeight}
+        />
+        {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
+      </div>
+      {hint && <p className="hint">{hint}</p>}
+    </div>
+  )
+}
+
+// 아래쪽 안내 글
+function hintText(view, names, stage, throwing) {
+  const match = view.match
+  if (throwing?.standIn) return '시간 초과! 컴퓨터가 대신 던져요'
+  if (throwing || match.phase === 'moving') return '쓩~'
+  if (match.phase !== 'aim') return '' // 라운드 끝, 경기 끝: 알림 띠만 보여 준다
+  if (isMyAim(view)) return stage === 'power' ? '게이지를 보고 탭! (힘)' : '화살표를 보고 탭! (방향)'
+  return `${names[match.current]}가 조준 중…`
+}
