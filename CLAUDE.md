@@ -14,10 +14,18 @@
 
 ## 개발 단계
 1단계: 한 폰에서 하는 1대1 (친구와 번갈아 / 컴퓨터와). 규칙과 조작감 완성
-2단계: 각자 자기 폰으로 온라인 1대1 (윷놀이 서버에 썰매 칸을 추가하는 방식 우선 검토)
+2단계: 각자 자기 폰으로 온라인 1대1 (구현 완료. 방 코드로 만나는 1대1, 썰매 전용 서버가 `server/`에 있고 Render에 올린다)
+  - 설계: docs/superpowers/specs/2026-12-15-ice-sled-online-design.md
+  - 계획: docs/superpowers/plans/2026-12-15-ice-sled-online.md
+  - 서버 올리는 법: docs/setup-server.md
+  - 빠른 대전(아무나와 바로 매칭)은 쓰는 사람이 많아지면 나중에 만든다 (사용자 결정 2026-12-15)
 나중: 승률·전적
 ※ 게임 규칙 코드(`src/rules/`)와 화면 코드(`src/ui/`)를 반드시 분리할 것.
   2단계에서 서버가 같은 규칙 코드로 결과를 계산한다.
+
+## 서버 실행 (내 컴퓨터에서 시험할 때)
+- 서버: `npm run server` → http://localhost:3002 (서버 주소는 화면의 `VITE_SERVER_URL`, 없으면 이 주소)
+- 화면: `npm run dev` (서버와 화면을 따로 켠다)
 
 ## 게임 규칙 요약 (자세한 것은 설계 문서)
 - 설계: docs/superpowers/specs/2026-12-09-ice-sled-design.md
