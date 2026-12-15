@@ -1,0 +1,207 @@
+// 서버와 화면 연결(hub.js) 검사: 진짜 서버를 빈 포트(0)에 띄우고, 진짜 소켓으로 두 사람이 접속해 본다.
+import { test, expect, beforeEach, afterEach } from 'vitest'
+import { io as connect } from 'socket.io-client'
+import { createServer } from '../index.js'
+
+// 짧은 시간 설정. 컴퓨터 대신 던지기(계산이 무겁다)는 테스트 중에 일어나지 않게 아주 길게 둔다
+const FAST = { turnMs: 60000, botDelayMs: 60000, roundPauseMs: 20, settlePadMs: 10, emptyGraceMs: 60000 }
+let server
+const sockets = []
+
+beforeEach(async () => {
+  server = await createServer({ port: 0, timing: FAST })
+})
+afterEach(async () => {
+  sockets.splice(0).forEach((s) => s.disconnect())
+  await server.close()
+})
+
+// 소켓을 열고 hello를 보낸다. 받은 메시지는 모두 기록해 두고 waitFor로 꺼내 본다.
+function connectAs(playerId, { name = playerId, animal = 'rabbit', resume = false } = {}) {
+  const socket = connect(`http://localhost:${server.port}`, { forceNew: true, transports: ['websocket'] })
+  socket.log = []
+  socket.waiters = []
+  socket.onAny((event, data) => {
+    const entry = { event, data, used: false }
+    socket.log.push(entry)
+    for (const w of socket.waiters) {
+      if (!entry.used && w.event === event && w.pred(data)) {
+        entry.used = true
+        socket.waiters = socket.waiters.filter((x) => x !== w)
+        w.resolve(data)
+      }
+    }
+  })
+  socket.on('connect', () => socket.emit('hello', { playerId, name, animal, resume }))
+  sockets.push(socket)
+  return socket
+}
+
+// 아직 꺼내지 않은 메시지 중 조건에 맞는 첫 메시지를 기다린다
+function waitFor(socket, event, pred = () => true, ms = 3000) {
+  const found = socket.log.find((e) => !e.used && e.event === event && pred(e.data))
+  if (found) {
+    found.used = true
+    return Promise.resolve(found.data)
+  }
+  return new Promise((resolve, reject) => {
+    const w = { event, pred, resolve }
+    socket.waiters.push(w)
+    setTimeout(() => reject(new Error(`${event} 메시지가 오지 않았습니다`)), ms)
+  })
+}
+const place = (p) => (d) => d.place === p
+
+// A가 방을 만들고, B가 코드(소문자로 바꿔서)로 들어와 게임을 시작한다
+async function startGame() {
+  const a = connectAs('a', { name: '하나' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('room:create')
+  await waitFor(a, 'where', place('room'))
+  const { code } = await waitFor(a, 'room')
+  const b = connectAs('b', { name: '두리', animal: 'fox' })
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('room:join', { code: ` ${code.toLowerCase()} ` })
+  await waitFor(a, 'where', place('game'))
+  await waitFor(b, 'where', place('game'))
+  const va = await waitFor(a, 'game')
+  const vb = await waitFor(b, 'game')
+  return { a, b, code, va, vb }
+}
+
+test('방 만들기 → 4글자 코드, 소문자 코드로 들어오면 둘 다 게임 시작 (자리 번호가 서로 다름)', async () => {
+  const { code, va, vb } = await startGame()
+  expect(code).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/)
+  expect([va.mySeat, vb.mySeat].sort()).toEqual([0, 1])
+  // 이름은 들어온 순서(방장, 친구), 모르는 동물 'fox'는 토끼로
+  expect(va.seats.map((s) => s.name)).toEqual(['하나', '두리'])
+  expect(va.seats.map((s) => s.animal)).toEqual(['rabbit', 'rabbit'])
+  expect(va.stage).toBe('angle')
+})
+
+test('시작한 방에 세 번째 사람 → full, 없는 코드 → notFound', async () => {
+  const { code } = await startGame()
+  const c = connectAs('c')
+  await waitFor(c, 'where', place('entrance'))
+  c.emit('room:join', { code })
+  expect(await waitFor(c, 'room:error')).toEqual({ error: 'full' })
+  c.emit('room:join', { code: 'ZZZZ' === code ? 'YYYY' : 'ZZZZ' })
+  expect(await waitFor(c, 'room:error')).toEqual({ error: 'notFound' })
+})
+
+test('이름은 앞뒤 빈칸을 지우고 1~8글자가 아니면 친구', async () => {
+  const a = connectAs('a', { name: '  아주아주긴이름입니다  ' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('room:create')
+  const { code } = await waitFor(a, 'room')
+  const b = connectAs('b', { name: '  두리  ', animal: 'tiger' })
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('room:join', { code })
+  const v = await waitFor(b, 'game')
+  expect(v.seats).toEqual([
+    { name: '친구', animal: 'rabbit', status: 'playing' },
+    { name: '두리', animal: 'tiger', status: 'playing' },
+  ])
+})
+
+test('차례 사람이 각도·힘을 고정하면 둘 다 첫 번째 던지기(seq 1)를 받는다', async () => {
+  const { a, b, va } = await startGame()
+  const turn = va.match.current === va.mySeat ? a : b
+  turn.emit('game:angle', { angle: 0 })
+  await waitFor(turn, 'game', (v) => v.stage === 'power')
+  turn.emit('game:power', { power: 0.3 })
+  expect((await waitFor(a, 'game', (v) => v.lastThrow)).lastThrow.seq).toBe(1)
+  expect((await waitFor(b, 'game', (v) => v.lastThrow)).lastThrow.seq).toBe(1)
+})
+
+test('게임 중 끊겼다가 resume: true로 다시 오면 게임으로, resume: false면 입구로 (그 자리는 나감)', async () => {
+  const { a, b, va } = await startGame()
+  const seatA = va.mySeat
+  a.disconnect()
+  await waitFor(b, 'game', (v) => v.seats[seatA].status === 'away')
+  const a2 = connectAs('a', { resume: true })
+  await waitFor(a2, 'where', place('game'))
+  expect((await waitFor(a2, 'game')).mySeat).toBe(seatA)
+  await waitFor(b, 'game', (v) => v.seats[seatA].status === 'playing')
+
+  // 같은 playerId로 새 창: 이전 창(a2)은 끊기지만 "끊김"으로 치지 않고, resume: false라 게임을 나간다
+  const a3 = connectAs('a', { resume: false })
+  await waitFor(a3, 'where', place('entrance'))
+  await waitFor(b, 'game', (v) => v.seats[seatA].status === 'left')
+  // 바꿔치기는 끊김이 아니다: a3가 들어온 뒤 B가 'away'를 다시 받지 않는다
+  expect(b.log.filter((e) => e.event === 'game' && e.data.seats[seatA].status === 'away' && !e.used)).toEqual([])
+})
+
+test('방장이 방에서 끊기면 방이 없어진다 (그 코드로 들어가면 notFound)', async () => {
+  const a = connectAs('a')
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('room:create')
+  const { code } = await waitFor(a, 'room')
+  a.disconnect()
+  const b = connectAs('b')
+  await waitFor(b, 'where', place('entrance'))
+  // 서버가 끊김을 알아챌 때까지 조금 기다리며 여러 번 해 본다
+  let error
+  for (let i = 0; i < 20 && error !== 'notFound'; i++) {
+    b.emit('room:join', { code })
+    error = (await waitFor(b, 'room:error', () => true, 1000).catch(() => ({}))).error
+    if (error !== 'notFound') await new Promise((r) => setTimeout(r, 50))
+  }
+  expect(error).toBe('notFound')
+})
+
+test('방에서 room:leave → 입구, 방이 없어진다', async () => {
+  const a = connectAs('a')
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('room:create')
+  const { code } = await waitFor(a, 'room')
+  a.emit('room:leave')
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('room:join', { code })
+  expect(await waitFor(a, 'room:error')).toEqual({ error: 'notFound' })
+})
+
+test('게임 중인 사람은 방을 만들 수 없다', async () => {
+  const { a } = await startGame()
+  const rooms = () => a.log.filter((e) => e.event === 'room').length
+  const before = rooms()
+  a.emit('room:create')
+  await new Promise((r) => setTimeout(r, 200))
+  expect(rooms()).toBe(before)
+})
+
+test('game:leave → 입구로, 그 게임 소식은 더 받지 않는다', async () => {
+  const { a, b, va } = await startGame()
+  a.emit('game:leave')
+  await waitFor(a, 'where', place('entrance'))
+  await waitFor(b, 'game', (v) => v.seats[va.mySeat].status === 'left')
+  const count = a.log.filter((e) => e.event === 'game').length
+  await new Promise((r) => setTimeout(r, 200))
+  expect(a.log.filter((e) => e.event === 'game').length).toBe(count)
+})
+
+test('경기 끝 → 둘 다 game:over { winner, history, names } 후 입구로', async () => {
+  const { a, b } = await startGame()
+  // 자리 0은 라운드마다 첫 썰매만 과녁으로 세게, 나머지는 모두 힘 0 (빨리 끝나게)
+  for (const s of [a, b]) {
+    const play = (v) => {
+      if (v.match.phase !== 'aim' || v.match.current !== v.mySeat) return
+      if (v.stage === 'angle') s.emit('game:angle', { angle: 0 })
+      if (v.stage === 'power') {
+        const good = v.mySeat === 0 && v.match.left[0] === 3
+        s.emit('game:power', { power: good ? 0.75 : 0 })
+      }
+    }
+    s.on('game', play)
+    // 이미 받아 둔 마지막 게임 모습으로 첫 차례를 시작한다
+    play(s.log.filter((e) => e.event === 'game').at(-1).data)
+  }
+  const overA = await waitFor(a, 'game:over', () => true, 25000)
+  const overB = await waitFor(b, 'game:over', () => true, 1000)
+  expect(overA.winner).toBe(0)
+  expect(overA.history).toEqual([{ round: 1, winner: 0 }, { round: 2, winner: 0 }])
+  expect(overA.names).toEqual(['하나', '두리'])
+  expect(overB).toEqual(overA)
+  await waitFor(a, 'where', place('entrance'))
+  await waitFor(b, 'where', place('entrance'))
+}, 30000)

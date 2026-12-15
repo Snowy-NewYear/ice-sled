@@ -1,0 +1,218 @@
+// 서버와 화면(소켓)을 잇는 곳
+// 사람마다 "지금 어디에 있는지"(입구/방/게임)를 기억하고,
+// 화면에서 온 메시지를 방(rooms.js), 썰매 한 판(game.js)에 전달한다.
+import { createRooms } from './rooms.js'
+import { createGame } from './game.js'
+import { ANIMALS } from '../src/net/character.js'
+
+// 이름: 앞뒤 빈칸을 지우고 1~8글자면 그대로, 아니면 '친구'
+function cleanName(name) {
+  if (typeof name !== 'string') return '친구'
+  const trimmed = name.trim()
+  const length = [...trimmed].length // 글자 수 (이모지도 한 글자로 센다)
+  return length >= 1 && length <= 8 ? trimmed : '친구'
+}
+
+// 동물: 마을의 동물 목록에 있으면 그대로, 아니면 토끼
+const cleanAnimal = (animal) => (ANIMALS.includes(animal) ? animal : 'rabbit')
+
+// timing: 게임 한 판의 시간 설정 (테스트에서 짧게 줄 때 쓴다. 없으면 game.js의 기본값)
+export function createHub(io, timing = {}) {
+  const { turnMs, botDelayMs, roundPauseMs, settlePadMs, emptyGraceMs } = timing
+  // playerId → { playerId, name, animal, socket, place, gameId }
+  //   place: 'entrance'(입구) | 'room'(방에서 친구를 기다리는 중) | 'game'(게임 화면) | 'away'(게임 중 끊김)
+  //   gameId: 나가지 않은 게임이 있으면 그 번호
+  const people = new Map()
+  const games = new Map() // gameId → { game, players: [playerId], names: [이름], code }
+  let nextGameId = 1
+  const rooms = createRooms()
+
+  // 이 사람이 있는 곳을 바꾸고 화면에 알린다
+  function moveTo(person, place) {
+    person.place = place
+    person.socket?.emit('where', { place })
+  }
+
+  // 게임 화면을 보는 사람들에게 각자의 자리 번호(mySeat)와 함께 게임 모습을 보낸다
+  function sendGame(id) {
+    const entry = games.get(id)
+    if (!entry) return
+    const view = entry.game.view()
+    for (const playerId of entry.players) {
+      const person = people.get(playerId)
+      if (person?.gameId === id && person.place === 'game') {
+        person.socket?.emit('game', { ...view, mySeat: entry.game.seatOf(playerId) })
+      }
+    }
+  }
+
+  // 두 번째 사람이 들어와 방이 시작됐다: 들어온 순서 [방장, 친구]로 게임을 만든다
+  // (누가 먼저 던질지는 게임이 무작위로 정한다)
+  function startGame(code, players) {
+    const id = nextGameId++
+    const entry = { game: null, players: players.map((p) => p.playerId), names: players.map((p) => p.name), code }
+    games.set(id, entry)
+    entry.game = createGame({
+      players,
+      turnMs,
+      botDelayMs,
+      roundPauseMs,
+      settlePadMs,
+      emptyGraceMs,
+      onUpdate: () => sendGame(id),
+      onEnd: ({ winner, history }) => endGame(id, winner, history),
+    })
+    for (const playerId of entry.players) {
+      const person = people.get(playerId)
+      person.gameId = id
+      moveTo(person, 'game')
+    }
+    entry.game.start() // 시작하면서 첫 게임 모습을 보낸다
+  }
+
+  // 게임이 끝났다: 아직 그 게임에 있는 사람들에게 결과를 알리고 입구로 보낸다
+  function endGame(id, winner, history) {
+    const entry = games.get(id)
+    if (!entry) return
+    for (const playerId of entry.players) {
+      const person = people.get(playerId)
+      if (person?.gameId !== id) continue // 이미 나간 사람
+      person.gameId = null
+      person.socket?.emit('game:over', { winner, history, names: entry.names })
+      moveTo(person, 'entrance') // 끊긴 사람은 소켓이 없어 알림 없이 입구 상태만 된다
+    }
+    rooms.end(entry.code)
+    games.delete(id)
+  }
+
+  // 방에 앉을 때 쓰는 정보
+  const seatInfo = (person) => ({ playerId: person.playerId, name: person.name, animal: person.animal })
+
+  // 아무 데도 들어가 있지 않은 사람인지 (방을 만들거나 들어갈 수 있는지)
+  const isFree = (person) => person.place === 'entrance' && !person.gameId
+
+  io.on('connection', (socket) => {
+    let person = null // 이 소켓의 사람 (hello를 받은 뒤 정해진다)
+
+    // 화면에서 온 메시지를 처리하다 오류가 나도 서버 전체가 멈추지 않게 감싼다
+    const safe = (handler) => (data) => {
+      try {
+        handler(data)
+      } catch (error) {
+        console.error('메시지 처리 중 오류:', error)
+      }
+    }
+
+    // 첫 인사: 나는 누구인지(playerId, 이름, 동물), 하던 게임으로 돌아갈지(resume)
+    socket.on('hello', safe((data) => {
+      const { playerId, name, animal, resume } = data ?? {}
+      if (person || typeof playerId !== 'string' || playerId.length === 0 || playerId.length > 100) return
+      person = people.get(playerId)
+      if (person?.socket) {
+        // 같은 사람이 새 창으로 접속: 이전 창은 끊되, "끊김"으로 치지 않는다
+        const old = person.socket
+        old.data.replaced = true
+        old.disconnect(true)
+      }
+      if (!person) {
+        person = { playerId, name: '친구', animal: 'rabbit', socket: null, place: 'entrance', gameId: null }
+        people.set(playerId, person)
+      }
+      person.socket = socket
+      person.name = cleanName(name)
+      person.animal = cleanAnimal(animal)
+
+      // 나가지 않은 게임이 있으면: 방금까지 하던 중(resume: true)이면 이어서, 아니면 그 게임을 나간다
+      const entry = games.get(person.gameId)
+      if (entry && entry.game.seatOf(playerId) >= 0) {
+        if (resume === true) {
+          moveTo(person, 'game')
+          entry.game.setConnected(playerId, true)
+          sendGame(person.gameId)
+        } else {
+          person.gameId = null
+          moveTo(person, 'entrance')
+          entry.game.leave(playerId) // 그 자리는 끝까지 컴퓨터가 던진다
+        }
+        return
+      }
+      person.gameId = null
+      // 방에서 친구를 기다리던 중에 새 창으로 왔으면 그 방을 다시 보여 준다
+      const code = person.place === 'room' ? rooms.codeOf(playerId) : null
+      if (code) {
+        moveTo(person, 'room')
+        socket.emit('room', { code })
+      } else {
+        moveTo(person, 'entrance')
+      }
+    }))
+
+    // hello를 받은 뒤, 지금 이 사람의 창(소켓)에서 온 메시지만 처리한다
+    const on = (event, handler) =>
+      socket.on(event, safe((data) => person && person.socket === socket && handler(data ?? {})))
+
+    // 방을 만든다: 4글자 코드를 받고 친구를 기다린다
+    on('room:create', () => {
+      if (!isFree(person)) return
+      const code = rooms.create(seatInfo(person))
+      moveTo(person, 'room')
+      socket.emit('room', { code })
+    })
+
+    // 코드로 방에 들어간다. 들어가지면 (두 번째 사람이라) 바로 게임 시작
+    on('room:join', ({ code }) => {
+      if (!isFree(person)) return
+      const result = rooms.join(code, seatInfo(person))
+      if (!result.ok) return socket.emit('room:error', { error: result.error })
+      startGame(result.code, result.players)
+    })
+
+    // 친구를 기다리다 방에서 나간다 (방이 없어진다)
+    on('room:leave', () => {
+      if (person.place !== 'room') return
+      rooms.leave(person.playerId)
+      moveTo(person, 'entrance')
+    })
+
+    // 각도 고정, 힘 고정 (차례인지, 값이 맞는지는 game.js가 살핀다)
+    on('game:angle', ({ angle }) => {
+      const entry = games.get(person.gameId)
+      if (entry && person.place === 'game') entry.game.angle(person.playerId, angle)
+    })
+    on('game:power', ({ power }) => {
+      const entry = games.get(person.gameId)
+      if (entry && person.place === 'game') entry.game.power(person.playerId, power)
+    })
+
+    // 게임에서 나간다: 입구로 가고, 그 게임 소식은 더 받지 않는다
+    on('game:leave', () => {
+      const entry = games.get(person.gameId)
+      if (!entry) return
+      person.gameId = null // 먼저 지운다 (나가면서 게임이 바로 끝나도 결과를 받지 않게)
+      moveTo(person, 'entrance')
+      entry.game.leave(person.playerId)
+    })
+
+    // 연결이 끊겼다: 방에 있었으면 방을 나가고, 게임 중이었으면 "끊김"으로 알린다
+    socket.on('disconnect', safe(() => {
+      if (!person || socket.data.replaced || person.socket !== socket) return
+      person.socket = null
+      if (person.place === 'room') rooms.leave(person.playerId)
+      const entry = games.get(person.gameId)
+      if (entry) {
+        person.place = 'away'
+        entry.game.setConnected(person.playerId, false)
+      } else {
+        person.place = 'entrance'
+      }
+    }))
+  })
+
+  return {
+    // 서버를 끌 때: 진행 중인 게임의 예약을 모두 멈춘다
+    close() {
+      for (const entry of games.values()) entry.game.stop()
+      games.clear()
+    },
+  }
+}
