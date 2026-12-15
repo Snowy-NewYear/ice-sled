@@ -13,11 +13,19 @@ export function myPlayerId(storage = globalThis.sessionStorage) {
   } catch {
     // 저장소를 못 쓰면 그냥 새로 만든다
   }
-  const id = crypto.randomUUID()
+  const id = newId()
   try {
     storage?.setItem(KEY, id)
   } catch {
     // 저장 못 해도 이번에는 이 값을 쓴다
   }
   return id
+}
+
+// 새 접속 번호를 만든다. crypto.randomUUID는 https 주소에서만 되고 오래된 아이폰에는 없어서,
+// 없으면 (집 와이파이에서 http 주소로 폰을 연결해 시험할 때 등) 무작위 숫자로 만든다
+function newId() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID()
+  const part = () => Math.random().toString(36).slice(2, 10)
+  return `${Date.now().toString(36)}-${part()}-${part()}`
 }
