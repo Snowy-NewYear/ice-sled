@@ -3,7 +3,8 @@
 export default function ResultScreen({ match, names, onAgain, onHome }) {
   return (
     <div className="menu">
-      <h1 className="title">{names[match.winner]} 승리!</h1>
+      {/* 이긴 사람이 없으면(winner가 null) 무승부 */}
+      <h1 className="title">{match.winner === null ? '무승부' : `${names[match.winner]} 승리!`}</h1>
       <ol className="rounds card">
         {match.history.map(({ round, winner }) => (
           <li key={round}>

@@ -11,6 +11,7 @@ import { swingAngle, swingPower } from './swing.js'
 import { drawSheet, ART } from './drawSheet.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 import { mySide } from '../net/perspective.js'
+import { myName, iGa } from '../net/nickname.js'
 import { ScoreBoard, RoundBanner } from './GameScreen.jsx'
 
 // 내가 직접 조준할 차례인지 (컴퓨터가 대신 두는 중이면 아니다)
@@ -20,7 +21,8 @@ const isMyAim = (v) => v.match.phase === 'aim' && v.match.current === 0 && !v.st
 export default function OnlineGameScreen({ game, send, onLeave }) {
   // 내 쪽에서 본 모습 (나 = 자리 0)
   const view = useMemo(() => mySide(game, game.mySeat), [game])
-  const names = [view.seats[0].name, view.seats[1].name]
+  // 이름: 나는 이 폰의 이름, 상대는 서버가 알려 준 이름
+  const names = [myName(), view.seats[1].name]
   const animals = [view.seats[0].animal, view.seats[1].animal]
 
   // 매 프레임 바뀌는 값은 화면을 다시 그리지 않도록 ref에 둔다
@@ -35,6 +37,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     angle: 0, // 고정한 각도
     guide: 0, // 힘 가이드: 고정한 각도로 과녁 정중앙에 멈추는 힘 (0~1)
     sentPower: null, // 서버에 보낸 힘 (보낸 뒤에는 게이지를 멈춰 두고 탭을 무시한다)
+    serverKey: '', // 서버의 조준 단계·경기 단계·던지기 번호 (바뀌면 다시 탭을 받는다)
   })
   const canvasRef = useRef(null)
   // 안내 글에 보여 줄 내 조준 단계 (ref의 stage와 같은 값)
@@ -58,7 +61,13 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     const first = prev === view // 처음 그릴 때
     g.view = view
     g.viewAt = performance.now()
-    g.sentPower = null // 서버 상태가 바뀌었으니 다시 탭을 받는다
+    // 서버의 조준 단계·경기 단계·던지기 번호가 바뀌었을 때만 다시 탭을 받는다
+    // (상대가 끊기는 등 다른 이유로 온 새 모습에는 그대로 기다린다)
+    const key = `${view.stage}|${view.match.phase}|${view.lastThrow?.seq ?? 0}`
+    if (key !== g.serverKey) {
+      g.serverKey = key
+      g.sentPower = null
+    }
 
     // 새 던지기: 던지기 전 썰매 + 방금 출발한 썰매부터 움직여 보여 준다
     const t = view.lastThrow
@@ -66,6 +75,11 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
       g.seenSeq = t.seq
       g.anim = { sleds: [...t.before, launch(t.owner, t.shot, t.id)], acc: 0, after: t.after }
       setThrowing({ standIn: t.standIn })
+    }
+    // 이 폰의 움직임이 늦어서 서버는 벌써 다음 단계(조준, 라운드 끝 등)면: 움직임을 바로 끝내고 서버 자리를 그린다
+    if (g.anim && view.match.phase !== 'moving') {
+      g.anim = null
+      setThrowing(null)
     }
 
     // 내 조준 단계를 서버에 맞춘다
@@ -115,7 +129,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     else if (v.match.phase === 'moving' && v.lastThrow) sleds = v.lastThrow.after
     let aim = null
     if (v.match.phase === 'aim') {
-      if (isMyAim(v) && g.stage) {
+      if (isMyAim(v) && g.stage && !g.anim) {
         const t = now - g.stageStart
         aim = {
           owner: 0,
@@ -135,7 +149,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   // 화면을 탭했을 때: 내 차례면 각도 → 힘 순서로 고정해서 서버에 보낸다
   function handleTap() {
     const g = live.current
-    if (!isMyAim(g.view) || !g.stage) return // 내 차례가 아니면 무시
+    if (!isMyAim(g.view) || !g.stage || g.anim) return // 내 차례가 아니거나 썰매가 움직이는 중이면 무시
     if (g.sentPower !== null) return // 힘을 이미 보냈으면 서버 답을 기다린다 (연타 방지)
     const t = performance.now() - g.stageStart
     if (g.stage === 'angle') {
@@ -196,5 +210,6 @@ function hintText(view, names, stage, throwing) {
   if (throwing || match.phase === 'moving') return '쓩~'
   if (match.phase !== 'aim') return '' // 라운드 끝, 경기 끝: 알림 띠만 보여 준다
   if (isMyAim(view)) return stage === 'power' ? '게이지를 보고 탭! (힘)' : '화살표를 보고 탭! (방향)'
-  return `${names[match.current]}가 조준 중…`
+  const who = names[match.current]
+  return `${who}${iGa(who)} 조준 중…` // 받침에 따라 '이/가'
 }

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useServer } from '../net/useServer.js'
 import { swapSeat } from '../net/perspective.js'
-import { myName } from '../net/nickname.js'
+import { villageName, myName } from '../net/nickname.js'
 import { myAnimal } from '../net/character.js'
 import OnlineGameScreen from './OnlineGameScreen.jsx'
 import ResultScreen from './ResultScreen.jsx'
@@ -17,7 +17,9 @@ const ROOM_ERRORS = {
 
 // onHome: 시작 화면으로 돌아가기
 export default function OnlineScreen({ onHome }) {
-  const { status, place, room, roomError, game, gameOver, send } = useServer({ name: myName(), animal: myAnimal() })
+  // 서버에는 마을 닉네임만 보낸다. 없으면 빈 이름('')을 보내고, 서버가 '친구'로 바꾼다
+  // (둘 다 닉네임이 없을 때 서로 '나'로 보이지 않게)
+  const { status, place, room, roomError, game, gameOver, send } = useServer({ name: villageName() ?? '', animal: myAnimal() })
   // 마지막으로 받은 내 자리 번호 (경기 결과를 내 쪽에서 보이게 바꿀 때 쓴다)
   const mySeatRef = useRef(0)
   useEffect(() => {
@@ -27,6 +29,7 @@ export default function OnlineScreen({ onHome }) {
   // 경기 결과 ([처음으로]만)
   if (gameOver) {
     const result = toMySide(gameOver, mySeatRef.current)
+    result.names = [myName(), result.names[1]] // 내 이름은 늘 이 폰의 이름으로
     return <ResultScreen match={result} names={result.names} onHome={onHome} />
   }
 
