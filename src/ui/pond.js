@@ -1,5 +1,5 @@
 // 연못 배경 그림(public/art/bg-mobile.webp, bg-pc.webp)과 그 위에 얼음판을 놓을 자리
-// 세로 화면(폰)은 폰용 그림, 가로 화면(PC)은 PC용 그림을 화면에 꽉 차게(남는 쪽은 잘라서) 깐다.
+// 세로 화면(폰)은 폰용 그림, 가로 화면(PC)은 PC용 그림을 화면 높이에 꼭 맞춰 깐다 (위아래는 절대 안 잘린다).
 // 얼음판(캔버스)은 그림 속 가운데 얼음 길 위에 겹친다. 썰매 계산(rules/)은 그대로이고, 그리는 위치만 정한다.
 
 import { SHEET } from '../rules/sheet.js'
@@ -17,7 +17,9 @@ export const POND = {
 export function pondLayout(box) {
   const kind = box.w > box.h ? 'pc' : 'mobile'
   const bg = POND[kind]
-  const s = Math.max(box.w / bg.w, box.h / bg.h) // 화면을 빈틈없이 덮는 크기
+  // 그림 높이를 화면 높이에 꼭 맞춘다: 위(과녁)·아래(출발 썰매)가 잘리지 않게.
+  // 화면이 그림보다 좁으면 양옆이 잘리고, 더 넓으면(PC 창이 납작할 때) 양옆에 눈밭 색이 남는다
+  const s = box.h / bg.h
   const ox = (box.w - bg.w * s) / 2
   const oy = (box.h - bg.h * s) / 2
   const lane = {

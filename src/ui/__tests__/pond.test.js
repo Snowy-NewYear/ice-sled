@@ -11,6 +11,13 @@ describe('pondLayout: 화면 크기에 맞춘 배경과 얼음판 위치', () =>
     expect(L.ox).toBeCloseTo((390 - POND.mobile.w * L.s) / 2)
   })
 
+  it('PC 창이 그림보다 납작해도(2:1) 위아래는 잘리지 않는다', () => {
+    const L = pondLayout({ w: 1600, h: 800 })
+    expect(L.oy).toBeCloseTo(0)
+    expect(L.bg.h * L.s).toBeCloseTo(800)
+    expect(L.ox).toBeGreaterThan(0) // 양옆에 눈밭 색이 남는다
+  })
+
   it('가로 화면(PC)은 PC용 그림을 쓴다', () => {
     expect(pondLayout({ w: 1280, h: 720 }).kind).toBe('pc')
   })

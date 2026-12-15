@@ -47,7 +47,7 @@ body {
   position: relative;
   overflow: hidden;
   cursor: pointer;
-  background-color: #dfe9f6; /* 그림을 불러오는 동안 */
+  background-color: #ece8f2; /* 화면이 그림보다 넓을 때 양옆에 남는 곳: 눈밭 색 */
   background-repeat: no-repeat;
 }
 
