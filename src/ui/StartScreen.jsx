@@ -1,24 +1,71 @@
-// 시작 화면: 제목, 내 동물이 탄 썰매, "친구와 하기" / "컴퓨터와 하기", (마을 안이면) "마을로 돌아가기"
+// 시작 화면: 연못 배경 + 제목 로고 + 과녁 + 내 동물이 탄 썰매 + "친구와 하기" / "컴퓨터와 하기"
+// 오른쪽 위 톱니바퀴: 효과음·배경음 설정, 마을로 돌아가기 (SettingsPanel.jsx)
+// 배경은 세로 화면이면 start-mobile, 가로 화면이면 start-pc 그림 (App.css의 .start)
 import { useEffect, useRef } from 'react'
-import { isInVillage, exitToVillage } from '../net/village.js'
+import SettingsButton from './SettingsPanel.jsx'
+import { playSfx } from './sound.js'
 import { drawSled } from './drawSheet.js'
+
+// 배경 그림 주소: 페이지 주소 기준이라 배포 주소(…/ice-sled/)에서도 맞다
+const BG_STYLE = { '--bg-mobile': 'url(art/start-mobile.webp)', '--bg-pc': 'url(art/start-pc.webp)' }
 
 export default function StartScreen({ animal, onStart }) {
   return (
-    <div className="menu">
-      <h1 className="title">얼음 썰매</h1>
+    <div className="menu start" style={BG_STYLE}>
+      <SettingsButton />
+      <img className="start-logo" src="art/logo.webp" alt="얼음 썰매" />
+      <TargetPicture />
       <SledPicture animal={animal} />
-      <p className="menu-text">썰매를 박차서<br />과녁 한가운데에 세워라!</p>
-      <button className="btn" onClick={() => onStart('friend')}>친구와 하기</button>
-      <button className="btn" onClick={() => onStart('computer')}>컴퓨터와 하기</button>
-      {isInVillage() && (
-        <button className="btn btn-sub" onClick={() => exitToVillage()}>마을로 돌아가기</button>
-      )}
+      <p className="start-text">과녁 중심에 더 가까우면 승리!</p>
+      <button className="btn btn-start" onClick={() => { playSfx('tap'); onStart('friend') }}>
+        <FriendsIcon /> 친구와 하기
+      </button>
+      <button className="btn btn-start" onClick={() => { playSfx('tap'); onStart('computer') }}>
+        <ComputerIcon /> 컴퓨터와 하기
+      </button>
     </div>
   )
 }
 
-// 내 동물이 썰매에 탄 그림 (동물 그림을 다 불러올 때까지 잠깐 다시 그린다)
+// 얼음 위 과녁 (위에서 비스듬히 본 납작한 원): 픽셀 하나하나 칠해서 픽셀아트처럼
+function TargetPicture() {
+  const ref = useRef(null)
+  useEffect(() => {
+    const ctx = ref.current.getContext('2d')
+    const W = 64
+    const H = 30
+    const cx = W / 2 - 0.5
+    const cy = H / 2 - 0.5
+    // 가운데에서 얼마나 떨어졌는지 (바깥 테두리 = 1)
+    const dist = (x, y) => Math.hypot((x - cx) / (W / 2 - 0.5), (y - cy) / (H / 2 - 0.5))
+    const rings = [
+      [1, '#3f4f8f'], // 바깥 테두리 (남색)
+      [0.92, '#f4f6fb'], // 흰 원
+      [0.66, '#e06a88'], // 분홍 원 테두리
+      [0.6, '#f8c4d0'], // 분홍 원
+      [0.32, '#d8476e'], // 진분홍 중심
+    ]
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const d = dist(x, y)
+        let color = null
+        for (const [r, c] of rings) if (d <= r) color = c
+        if (color) {
+          ctx.fillStyle = color
+          ctx.fillRect(x, y, 1, 1)
+        }
+      }
+    }
+    // 가운데 흰 꽃 (꽃잎 다섯 개 + 가운데)
+    ctx.fillStyle = '#ffffff'
+    for (const [dx, dy] of [[0, 0], [0, -2], [-2, -1], [2, -1], [-1, 2], [1, 2]]) {
+      ctx.fillRect(Math.round(cx) + dx, Math.round(cy) + dy, 1, 1)
+    }
+  }, [])
+  return <canvas ref={ref} className="start-target" width={64} height={30} />
+}
+
+// 내 동물이 썰매에 탄 그림 + 얼음에 난 썰매 자국과 튀는 눈 (동물 그림을 다 불러올 때까지 잠깐 다시 그린다)
 function SledPicture({ animal }) {
   const ref = useRef(null)
   useEffect(() => {
@@ -27,12 +74,50 @@ function SledPicture({ animal }) {
       const ctx = ref.current?.getContext('2d')
       if (!ctx) return
       ctx.imageSmoothingEnabled = false
-      ctx.clearRect(0, 0, 56, 64)
-      drawSled(ctx, { owner: 0, x: 14, y: 20 }, animal, 2)
+      ctx.clearRect(0, 0, 56, 100)
+      // 썰매 자국: 양쪽 날 아래로 조금씩 벌어지며 흐려지는 흰 줄
+      for (let y = 62; y < 98; y++) {
+        const spread = Math.floor((y - 62) / 9)
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.9 - (y - 62) / 45})`
+        ctx.fillRect(11 - spread, y, 2, 1)
+        ctx.fillRect(43 + spread, y, 2, 1)
+      }
+      // 튀는 눈
+      ctx.fillStyle = '#ffffff'
+      for (const [x, y] of [[4, 68], [1, 74], [6, 78], [50, 68], [53, 74], [48, 78]]) ctx.fillRect(x, y, 2, 2)
+      drawSled(ctx, { owner: 0, x: 14, y: 22 }, animal, 2)
       if (++tries < 20) timer = setTimeout(draw, 100)
     }
     let timer = setTimeout(draw, 0)
     return () => clearTimeout(timer)
   }, [animal])
-  return <canvas ref={ref} className="menu-art" width={56} height={64} />
+  return <canvas ref={ref} className="start-sled" width={56} height={100} />
+}
+
+// 버튼 아이콘 (픽셀 그림): 사람 두 명, 모니터
+function FriendsIcon() {
+  return (
+    <svg className="btn-icon" viewBox="0 0 14 10" shapeRendering="crispEdges" aria-hidden="true">
+      {[0, 8].map((x) => (
+        <g key={x}>
+          {/* 동그란 머리 */}
+          <rect x={x + 2} y="0" width="2" height="1" />
+          <rect x={x + 1} y="1" width="4" height="2" />
+          <rect x={x + 2} y="3" width="2" height="1" />
+          {/* 어깨가 둥근 몸 */}
+          <rect x={x + 1} y="5" width="4" height="1" />
+          <rect x={x} y="6" width="6" height="4" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+function ComputerIcon() {
+  return (
+    <svg className="btn-icon" viewBox="0 0 12 10" shapeRendering="crispEdges" aria-hidden="true">
+      <path d="M0 0h12v7H0z M1 1v5h10V1z" fillRule="evenodd" />
+      <rect x="5" y="7" width="2" height="2" />
+      <rect x="3" y="9" width="6" height="1" />
+    </svg>
+  )
 }

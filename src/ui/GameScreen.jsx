@@ -11,6 +11,9 @@ import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
 import { drawSheet, COLORS } from './drawSheet.js'
 import PondSheet from './PondSheet.jsx'
+import SettingsButton from './SettingsPanel.jsx'
+import { playSfx } from './sound.js'
+import { sfxEvents } from './sfxEvents.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 
 // 컴퓨터 차례: 화살표·게이지를 적어도 이만큼(ms) 흔든 다음 멈춘다 (사람처럼 보이게)
@@ -57,6 +60,9 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
     const g = live.current
     if (next === g.match) return
     if (next.phase === 'aim' && g.match.phase !== 'aim') setStage('angle')
+    if (next.phase === 'moving' && g.match.phase !== 'moving') playSfx('launch') // 쉬익~
+    const ended = (p) => p === 'roundOver' || p === 'matchOver'
+    if (ended(next.phase) && !ended(g.match.phase)) playSfx('round') // 띠링~
     g.sleds = next.sleds
     g.match = next
     setMatch(next)
@@ -70,7 +76,9 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
       g.acc += dt
       // 쌓인 시간을 DT 단위로 나눠 계산한다 (규칙 코드와 똑같은 걸음으로)
       while (g.acc >= DT) {
-        g.sleds = step(g.sleds)
+        const nextSleds = step(g.sleds)
+        for (const e of sfxEvents(g.sleds, nextSleds)) playSfx(e) // 부딪힘·벽 튕김 소리
+        g.sleds = nextSleds
         g.acc -= DT
         if (isSettled(g.sleds)) {
           g.acc = 0
@@ -143,6 +151,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
   const hint = hintText(match, names, stageView, mode) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap}>
+      <SettingsButton />
       <ScoreBoard match={match} names={names} />
       {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
     </PondSheet>

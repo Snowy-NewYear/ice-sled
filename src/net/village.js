@@ -22,3 +22,14 @@ export function sendToVillage(message, win = window) {
 
 // "마을로 돌아가기": 맵이 게임 창을 닫는다
 export const exitToVillage = (win = window) => sendToVillage({ type: 'exit' }, win)
+
+// 썰매 음악을 틀 테니 마을 음악은 쉬어 달라고 맵에 알린다 (맵이 게임 창을 닫으면 마을 음악이 다시 나온다).
+// 맵은 { sv: 1, type: 'bgm', on }으로 마을 배경음을 켜 두었는지 답한다. 맵 안이 아니면 아무것도 하지 않는다
+export function askVillageMusic(onAnswer, win = window) {
+  if (!isInVillage(win)) return
+  win.addEventListener('message', (e) => {
+    if (e.source !== win.parent) return // 맵이 보낸 답만 듣는다
+    if (e.data?.sv === 1 && e.data.type === 'bgm') onAnswer(e.data.on !== false)
+  })
+  sendToVillage({ type: 'bgm' }, win)
+}
