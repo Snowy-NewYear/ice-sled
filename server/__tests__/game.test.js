@@ -269,3 +269,36 @@ describe('썰매 한 판', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+describe('컴퓨터 자리 (컴퓨터와 하기)', () => {
+  // 자리 0 = 사람, 자리 1 = 컴퓨터
+  const withBot = [players[0], { playerId: 'bot:p1', name: '컴퓨터', animal: 'dog', bot: true }]
+
+  it('컴퓨터 자리는 처음부터 bot 상태, 끊김·나가기로 바뀌지 않는다', () => {
+    const { game } = setup({ players: withBot })
+    expect(game.view().seats.map((s) => s.status)).toEqual(['playing', 'bot'])
+    game.setConnected('bot:p1', false)
+    game.leave('bot:p1')
+    expect(game.view().seats[1].status).toBe('bot')
+  })
+
+  it('컴퓨터 차례: 1초 뒤 스스로 던지고, "대신 던지기"가 아니다', () => {
+    const { game } = setup({ players: withBot })
+    throwNow(game) // 사람(자리 0) 먼저
+    settle(game)
+    const v = game.view()
+    expect(v.match.current).toBe(1)
+    expect(v.standIn).toBe(false)
+    expect(v.turnMsLeft).toBeNull() // 컴퓨터에게는 15초 제한이 없다
+    vi.advanceTimersByTime(1000)
+    const t = game.view().lastThrow
+    expect(t.owner).toBe(1)
+    expect(t.standIn).toBe(false)
+  })
+
+  it('사람이 나가면 바로 끝난다 (이긴 사람 없음)', () => {
+    const { game, onEnd } = setup({ players: withBot })
+    game.leave('p1')
+    expect(onEnd).toHaveBeenCalledWith({ winner: null, history: [] })
+  })
+})

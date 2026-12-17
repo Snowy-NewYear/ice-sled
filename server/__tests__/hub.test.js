@@ -2,6 +2,7 @@
 import { test, expect, beforeEach, afterEach } from 'vitest'
 import { io as connect } from 'socket.io-client'
 import { createServer } from '../index.js'
+import { createMemoryStore } from '../store.js'
 
 // 짧은 시간 설정. 컴퓨터 대신 던지기(계산이 무겁다)는 테스트 중에 일어나지 않게 아주 길게 둔다
 const FAST = { turnMs: 60000, botDelayMs: 60000, roundPauseMs: 20, settlePadMs: 10, emptyGraceMs: 60000, roomGraceMs: 500 }
@@ -17,7 +18,7 @@ afterEach(async () => {
 })
 
 // 소켓을 열고 hello를 보낸다. 받은 메시지는 모두 기록해 두고 waitFor로 꺼내 본다.
-function connectAs(playerId, { name = playerId, animal = 'rabbit', resume = false } = {}) {
+function connectAs(playerId, { name = playerId, animal = 'rabbit', resume = false, token } = {}) {
   const socket = connect(`http://localhost:${server.port}`, { forceNew: true, transports: ['websocket'] })
   socket.log = []
   socket.waiters = []
@@ -32,7 +33,7 @@ function connectAs(playerId, { name = playerId, animal = 'rabbit', resume = fals
       }
     }
   })
-  socket.on('connect', () => socket.emit('hello', { playerId, name, animal, resume }))
+  socket.on('connect', () => socket.emit('hello', { playerId, name, animal, resume, token }))
   sockets.push(socket)
   return socket
 }
@@ -53,13 +54,13 @@ function waitFor(socket, event, pred = () => true, ms = 3000) {
 const place = (p) => (d) => d.place === p
 
 // A가 방을 만들고, B가 코드(소문자로 바꿔서)로 들어와 게임을 시작한다
-async function startGame() {
-  const a = connectAs('a', { name: '하나' })
+async function startGame({ tokens = [] } = {}) {
+  const a = connectAs('a', { name: '하나', token: tokens[0] })
   await waitFor(a, 'where', place('entrance'))
   a.emit('room:create')
   await waitFor(a, 'where', place('room'))
   const { code } = await waitFor(a, 'room')
-  const b = connectAs('b', { name: '두리', animal: 'fox' })
+  const b = connectAs('b', { name: '두리', animal: 'fox', token: tokens[1] })
   await waitFor(b, 'where', place('entrance'))
   b.emit('room:join', { code: ` ${code.toLowerCase()} ` })
   await waitFor(a, 'where', place('game'))
@@ -222,8 +223,9 @@ test('game:leave → 입구로, 그 게임 소식은 더 받지 않는다', asyn
   expect(a.log.filter((e) => e.event === 'game').length).toBe(count)
 })
 
-test('경기 끝 → 둘 다 game:over { winner, history, names } 후 입구로', async () => {
-  const { a, b } = await startGame()
+test('경기 끝 → 둘 다 game:over { winner, history, names } 후 입구로, 로그인한 두 사람의 승패가 기록된다', async () => {
+  const store = await withStore()
+  const { a, b } = await startGame({ tokens: ['tokA', 'tokB'] })
   // 자리 0은 라운드마다 첫 썰매만 과녁으로 세게, 나머지는 모두 힘 0 (빨리 끝나게)
   for (const s of [a, b]) {
     const play = (v) => {
@@ -246,4 +248,84 @@ test('경기 끝 → 둘 다 game:over { winner, history, names } 후 입구로'
   expect(overB).toEqual(overA)
   await waitFor(a, 'where', place('entrance'))
   await waitFor(b, 'where', place('entrance'))
+  // 방장 a가 자리 0 → a 승, b 패
+  expect(await resultsOf(store, 2)).toEqual([
+    { userId: 'userA', won: true },
+    { userId: 'userB', won: false },
+  ])
 }, 30000)
+
+// ───────── 승패 기록 ─────────
+// 기록 저장소(메모리)를 붙인 서버로 바꿔 띄운다. 'tokA', 'tokB'는 진짜 로그인 표로 친다
+async function withStore() {
+  await server.close()
+  const store = createMemoryStore({ tokens: { tokA: 'userA', tokB: 'userB' } })
+  server = await createServer({ port: 0, timing: FAST, store })
+  return store
+}
+// 저장소에 기록이 n줄 쌓일 때까지 잠깐 기다린다
+async function resultsOf(store, n) {
+  for (let i = 0; i < 50 && store.results.length < n; i++) await new Promise((r) => setTimeout(r, 20))
+  return store.results.map(({ userId, won }) => ({ userId, won }))
+}
+
+test('컴퓨터와 하기: game:computer → 바로 게임 (상대는 컴퓨터 자리, 내 동물과 다른 동물)', async () => {
+  const a = connectAs('a', { name: '하나', animal: 'tiger' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('game:computer')
+  await waitFor(a, 'where', place('game'))
+  const v = await waitFor(a, 'game')
+  expect(v.mySeat).toBe(0)
+  expect(v.seats).toEqual([
+    { name: '하나', animal: 'tiger', status: 'playing' },
+    { name: '컴퓨터', animal: 'pig', status: 'bot' },
+  ])
+})
+
+test('로그인한 사람이 컴퓨터와 하다 나가면 패로 기록된다 (match_id는 pond-로 시작)', async () => {
+  const store = await withStore()
+  const a = connectAs('a', { token: 'tokA' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('game:computer')
+  await waitFor(a, 'game')
+  a.emit('game:leave')
+  await waitFor(a, 'where', place('entrance'))
+  expect(await resultsOf(store, 1)).toEqual([{ userId: 'userA', won: false }])
+  expect(store.results[0].matchId).toMatch(/^pond-/)
+})
+
+test('가짜 로그인 표·손님은 기록하지 않는다', async () => {
+  const store = await withStore()
+  const a = connectAs('a', { token: 'fake' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('game:computer')
+  await waitFor(a, 'game')
+  a.emit('game:leave')
+  await waitFor(a, 'where', place('entrance'))
+  await new Promise((r) => setTimeout(r, 100))
+  expect(store.results).toEqual([])
+})
+
+test('친구와 하기: 둘 다 나가기로 나가면 둘 다 패로 기록', async () => {
+  const store = await withStore()
+  const a = connectAs('a', { name: '하나', token: 'tokA' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('room:create')
+  const { code } = await waitFor(a, 'room')
+  const b = connectAs('b', { name: '두리', token: 'tokB' })
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('room:join', { code })
+  const vb = await waitFor(b, 'game')
+  // 둘 다 나간 판 → 이긴 사람 없음 → 나간 사람은 모두 패
+  a.emit('game:leave')
+  await waitFor(b, 'game', (v) => v.seats[1 - vb.mySeat].status === 'left')
+  b.emit('game:leave')
+  const rows = await resultsOf(store, 2)
+  expect(rows).toEqual(
+    expect.arrayContaining([
+      { userId: 'userA', won: false },
+      { userId: 'userB', won: false },
+    ]),
+  )
+  expect(rows).toHaveLength(2)
+})

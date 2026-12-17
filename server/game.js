@@ -6,7 +6,7 @@
 //       → 다음 차례 / 라운드 끝이면 3초 뒤 다음 라운드 / 경기 끝이면 3초 뒤 onEnd
 import { createMatch, throwSled, finishThrow, nextRound } from '../src/rules/match.js'
 import { simulateTimed } from '../src/rules/physics.js'
-import { chooseShot, choosePower, STAND_IN_MISS } from '../src/rules/bot.js'
+import { chooseShot, choosePower, BOT_MISS, STAND_IN_MISS } from '../src/rules/bot.js'
 import { MAX_ANGLE } from '../src/rules/sheet.js'
 
 // 값을 min ~ max 사이로 자른다
@@ -14,7 +14,8 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
 // 제대로 된 숫자인지 (글자, NaN, 무한대는 아니다)
 const isNumber = (x) => typeof x === 'number' && Number.isFinite(x)
 
-// players: [{ playerId, name, animal }] (순서 = 자리 번호 0, 1)
+// players: [{ playerId, name, animal, bot }] (순서 = 자리 번호 0, 1)
+//   bot: true면 처음부터 컴퓨터 자리 (컴퓨터와 하기). "컴퓨터와 하기"와 같은 실력(BOT_MISS)으로 던진다
 export function createGame({
   players,
   random = Math.random,
@@ -27,8 +28,8 @@ export function createGame({
   onEnd = () => {},
 }) {
   let match = createMatch(random)
-  // 자리 상태: 'playing'(사람이 두는 중) | 'away'(끊김) | 'left'(완전히 나감)
-  const seats = players.map((p) => ({ ...p, status: 'playing' }))
+  // 자리 상태: 'playing'(사람이 두는 중) | 'away'(끊김) | 'left'(완전히 나감) | 'bot'(컴퓨터 자리)
+  const seats = players.map(({ bot, ...p }) => ({ ...p, status: bot ? 'bot' : 'playing' }))
   let stage = null // 지금 차례 사람의 조준 단계: 'angle' | 'power' | null
   let lockedAngle = null // 고정한 각도 (힘 단계에서만)
   let lastThrow = null // 마지막으로 던진 썰매 정보 (폰 화면이 움직임을 보여 줄 때 쓴다)
@@ -40,8 +41,10 @@ export function createGame({
 
   // 지금 조준 중인지 (썰매가 움직이는 중, 라운드 사이, 경기 끝이면 아니다)
   const aiming = () => !ended && match.phase === 'aim'
-  // 지금 차례를 컴퓨터가 대신 두는지 (차례 사람이 끊겼거나 나갔을 때)
-  const standIn = () => aiming() && seats[match.current].status !== 'playing'
+  // 지금 차례가 컴퓨터 자리인지 (컴퓨터와 하기의 상대)
+  const botTurn = () => seats[match.current].status === 'bot'
+  // 지금 차례를 컴퓨터가 대신 두는지 (차례 사람이 끊겼거나 나갔을 때. 컴퓨터 자리는 대신 두는 게 아니다)
+  const standIn = () => aiming() && !['playing', 'bot'].includes(seats[match.current].status)
 
   function view() {
     const on = aiming()
@@ -64,7 +67,7 @@ export function createGame({
   }
 
   // 조준 중일 때 다음 할 일을 예약한다:
-  // 차례 사람이 접속해 있으면 15초 시간 초과, 아니면 1초 뒤 컴퓨터가 대신 던지기
+  // 차례 사람이 접속해 있으면 15초 시간 초과, 아니면(컴퓨터 자리 포함) 1초 뒤 컴퓨터가 던지기
   function schedule() {
     clearTimer()
     if (!aiming()) return
@@ -76,14 +79,17 @@ export function createGame({
     }
   }
 
-  // 컴퓨터가 대신 던진다 (약하게). 각도를 이미 고정했으면 그 각도로 힘만 정한다
+  // 컴퓨터가 던진다. 컴퓨터 자리면 제 실력으로, 사람 대신이면 약하게.
+  // 각도를 이미 고정했으면 그 각도로 힘만 정한다
   function throwForPlayer() {
     timer = null
     deadline = null
+    const bot = botTurn()
+    const miss = bot ? BOT_MISS : STAND_IN_MISS
     const shot = stage === 'power'
-      ? { angle: lockedAngle, power: choosePower(match, lockedAngle, random, STAND_IN_MISS) }
-      : chooseShot(match, random, STAND_IN_MISS)
-    doThrow(shot, true)
+      ? { angle: lockedAngle, power: choosePower(match, lockedAngle, random, miss) }
+      : chooseShot(match, random, miss)
+    doThrow(shot, !bot) // 컴퓨터 자리의 던지기는 "대신 던지기"가 아니다
   }
 
   // 썰매를 던진다: 멈출 자리와 걸리는 시간을 미리 계산해서 바로 알리고, 멈춘 뒤 정리를 예약한다
@@ -148,7 +154,7 @@ export function createGame({
   }
 
   // 접속한 사람이 아무도 없는지 살핀다:
-  // - 둘 다 [나가기]로 완전히 나갔으면 바로 끝낸다 (true를 돌려준다)
+  // - 사람이 모두 [나가기]로 완전히 나갔으면 바로 끝낸다 (true를 돌려준다. 컴퓨터와 하기에서 내가 나가면 바로 끝)
   // - 끊긴 사람이 있으면 1분 기다린다 (그사이 컴퓨터가 대신 던지고, 돌아오면 이어서 한다)
   function checkEmpty() {
     if (!seats.some((s) => s.status === 'playing')) {
@@ -202,7 +208,7 @@ export function createGame({
     // 접속이 끊기거나 다시 이어졌을 때 (나간 자리는 바뀌지 않는다)
     setConnected(playerId, connected) {
       const i = indexOf(playerId)
-      if (ended || i < 0 || seats[i].status === 'left') return
+      if (ended || i < 0 || ['left', 'bot'].includes(seats[i].status)) return // 나간 자리, 컴퓨터 자리는 그대로
       const status = connected ? 'playing' : 'away'
       if (seats[i].status === status) return
       changeStatus(i, status)
@@ -211,7 +217,7 @@ export function createGame({
     // 완전히 나감: 이 자리는 끝까지 컴퓨터가 던진다
     leave(playerId) {
       const i = indexOf(playerId)
-      if (ended || i < 0 || seats[i].status === 'left') return
+      if (ended || i < 0 || ['left', 'bot'].includes(seats[i].status)) return
       changeStatus(i, 'left')
     },
 
