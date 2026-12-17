@@ -29,3 +29,13 @@ function newId() {
   const part = () => Math.random().toString(36).slice(2, 10)
   return `${Date.now().toString(36)}-${part()}-${part()}`
 }
+
+// 서버 깨우기: 무료 서버는 한동안 안 쓰면 잠든다. 게임을 열자마자 한 번 불러서 미리 깨워 둔다
+// (대답은 읽지 않는다. 실패해도 괜찮다)
+export function wakeServer(fetcher = globalThis.fetch) {
+  try {
+    fetcher?.(SERVER_URL, { mode: 'no-cors' })?.catch?.(() => {})
+  } catch {
+    // 깨우기는 실패해도 괜찮다
+  }
+}

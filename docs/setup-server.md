@@ -55,6 +55,27 @@ GitHub 저장소 → **Settings → Secrets and variables → Actions → Variab
 2. 초록 체크가 뜨면 플레이 링크를 엽니다.
 3. **친구와 하기**로 방을 만들고, 다른 폰(또는 다른 탭)에서 방 코드로 들어가 봅니다.
 
+## 7. 승률 기록 켜기 (마을 게시판 "썰매타기" 탭)
+
+로그인한 사람의 승패를 마을 게시판 승률 순위에 올리려면 두 곳에 값을 넣습니다.
+**값은 모두 윷놀이와 같습니다** (윷놀이 Render 서버 / 윷놀이 GitHub 저장소에 넣어 둔 값을 그대로 복사).
+넣지 않으면 게임은 그대로 되고, 승패만 기록되지 않습니다.
+
+1. **Render 썰매 서버** → **Environment** → **Add Environment Variable** (두 개)
+   - `SUPABASE_URL` = 윷놀이 서버의 `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY` = 윷놀이 서버의 `SUPABASE_SERVICE_ROLE_KEY` (비밀 키. 화면이나 GitHub에는 넣지 않습니다)
+   - 저장하면 서버가 다시 켜집니다. Render의 **Logs**에 `로그인·기록: 켜짐`이 보이면 성공입니다.
+2. **GitHub 썰매 저장소** → **Settings → Secrets and variables → Actions → Variables** (두 개)
+   - `VITE_SUPABASE_URL` = 윷놀이 저장소의 `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY` = 윷놀이 저장소의 `VITE_SUPABASE_ANON_KEY` (공개 키)
+   - 넣은 뒤 6번처럼 배포를 다시 실행합니다.
+3. Supabase에 윷놀이 저장소의 `supabase/ranking.sql`이 실행되어 있어야 합니다 (마을 게시판 승률 순위와 같은 준비. 이미 했으면 건너뜁니다).
+
+확인: 마을에서 카카오·구글로 로그인한 뒤 썰매 **컴퓨터와 하기**를 한 판 끝까지 하면, 게시판 **썰매타기** 탭에 내 줄(1판)이 생깁니다.
+
+- 로그인한 사람의 **컴퓨터와 하기**는 기록을 위해 서버에서 합니다 (서버가 잠들어 있으면 깨우는 동안 기다립니다).
+  손님(로그인 안 함)은 지금처럼 폰 안에서 하고 기록하지 않습니다.
+
 ---
 
 ## 알아 두면 좋은 것

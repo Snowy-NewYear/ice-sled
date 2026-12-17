@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
 import { SERVER_URL, myPlayerId } from './server.js'
+import { getToken } from './auth.js'
 
 // 이 시간 안에 연결되지 않으면 "서버를 깨우는 중…"을 보여 준다 (무료 서버는 잠들어 있을 수 있다)
 const WAKE_MS = 3000
@@ -28,10 +29,13 @@ export function useServer({ name, animal }) {
     socketRef.current = socket
     const wake = setTimeout(() => setStatus((s) => (s === 'connecting' ? 'waking' : s)), WAKE_MS)
 
-    socket.on('connect', () => {
+    socket.on('connect', async () => {
+      // 로그인했으면 로그인 표를 함께 보낸다 (서버가 확인하고 승패를 기록한다. 손님이면 null)
+      const token = await getToken()
+      if (!socket.connected) return // 표를 받는 사이 끊겼다 (다시 이어지면 또 인사한다)
       setStatus('online')
       const { name, animal } = whoRef.current
-      socket.emit('hello', { playerId: myPlayerId(), name, animal, resume: resumeRef.current })
+      socket.emit('hello', { playerId: myPlayerId(), name, animal, resume: resumeRef.current, token })
     })
     socket.on('disconnect', () => setStatus('connecting'))
     socket.on('where', ({ place }) => {

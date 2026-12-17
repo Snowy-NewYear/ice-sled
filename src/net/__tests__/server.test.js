@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { myPlayerId, SERVER_URL } from '../server.js'
+import { myPlayerId, SERVER_URL, wakeServer } from '../server.js'
 
 // 가짜 저장소
 const fakeStorage = () => {
@@ -38,5 +38,17 @@ describe('myPlayerId', () => {
   })
   it('서버 주소 기본값', () => {
     expect(typeof SERVER_URL).toBe('string')
+  })
+})
+
+describe('wakeServer', () => {
+  it('서버 주소를 한 번 불러 깨운다 (대답은 읽지 않음)', () => {
+    const fetcher = vi.fn(() => Promise.resolve())
+    wakeServer(fetcher)
+    expect(fetcher).toHaveBeenCalledWith(SERVER_URL, { mode: 'no-cors' })
+  })
+  it('부르기가 실패해도 오류를 던지지 않는다', () => {
+    expect(() => wakeServer(() => { throw new Error('x') })).not.toThrow()
+    expect(() => wakeServer(() => Promise.reject(new Error('x')))).not.toThrow()
   })
 })

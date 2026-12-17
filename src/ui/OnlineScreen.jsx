@@ -1,5 +1,7 @@
 // 친구와 하기 (온라인 1대1): 서버에 접속해서 지금 있는 곳에 맞는 화면을 보여 준다
 //   서버 연결 중 → 친구와 하기 화면(방 만들기 / 코드로 들어가기) → 기다리는 화면(방 코드) → 게임 → 결과
+// 로그인한 사람의 컴퓨터와 하기(computer)도 이 화면을 쓴다: 승패를 기록하려고 서버에서 컴퓨터와 한다
+//   서버 연결 중 → (바로) 게임 → 결과 (다시 하기 / 처음으로)
 // 이 화면이 사라지면(시작 화면으로 돌아가면) 서버 연결도 끊긴다.
 import { useEffect, useRef, useState } from 'react'
 import { useServer } from '../net/useServer.js'
@@ -15,8 +17,8 @@ const ROOM_ERRORS = {
   full: '이미 두 명이 들어간 방이에요',
 }
 
-// onHome: 시작 화면으로 돌아가기
-export default function OnlineScreen({ onHome }) {
+// onHome: 시작 화면으로 돌아가기, computer: 컴퓨터와 하기인지
+export default function OnlineScreen({ onHome, computer = false }) {
   // 서버에는 마을 닉네임만 보낸다. 없으면 빈 이름('')을 보내고, 서버가 '친구'로 바꾼다
   // (둘 다 닉네임이 없을 때 서로 '나'로 보이지 않게)
   const { status, place, room, roomError, game, gameOver, send } = useServer({ name: villageName() ?? '', animal: myAnimal() })
@@ -26,11 +28,24 @@ export default function OnlineScreen({ onHome }) {
     if (game) mySeatRef.current = game.mySeat
   }, [game])
 
+  // 컴퓨터와 하기: 서버 입구에 들어오면 바로 컴퓨터와 게임을 시작해 달라고 한다 (한 번만)
+  // 경기가 끝나 입구로 돌아왔을 때(결과 화면)는 [다시 하기]를 눌러야 새 게임
+  const askedRef = useRef(false)
+  useEffect(() => {
+    if (place === 'game') askedRef.current = false
+    if (computer && status === 'online' && place === 'entrance' && !gameOver && !askedRef.current) {
+      askedRef.current = true
+      send('game:computer')
+    }
+  })
+
   // 경기 결과 ([처음으로]만)
   if (gameOver) {
     const result = toMySide(gameOver, mySeatRef.current)
     result.names = [myName(), result.names[1]] // 내 이름은 늘 이 폰의 이름으로
-    return <ResultScreen match={result} names={result.names} onHome={onHome} />
+    // 컴퓨터와 하기는 [다시 하기]로 바로 새 게임
+    const again = computer ? () => send('game:computer') : undefined
+    return <ResultScreen match={result} names={result.names} onAgain={again} onHome={onHome} />
   }
 
   // 서버에 아직 연결되지 않았다
@@ -58,6 +73,16 @@ export default function OnlineScreen({ onHome }) {
         </div>
         <p className="menu-text">친구를 기다리는 중…</p>
         <button className="btn btn-sub" onClick={() => send('room:leave')}>취소</button>
+      </div>
+    )
+  }
+
+  // 컴퓨터와 하기: 게임이 시작되기를 기다린다
+  if (computer) {
+    return (
+      <div className="menu">
+        <p className="menu-text">컴퓨터와 하기 준비 중…</p>
+        <button className="btn btn-sub" onClick={onHome}>뒤로</button>
       </div>
     )
   }
