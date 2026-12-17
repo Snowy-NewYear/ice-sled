@@ -1,7 +1,7 @@
 // 썰매 움직임(physics.js)과 얼음판 숫자(sheet.js) 자동 검사
 import { test, expect } from 'vitest'
 import { launch, step, isSettled, simulate, simulateTimed } from '../physics.js'
-import { SLED_RADIUS, SHEET, MAX_SPEED, MAX_ANGLE, DT, inTarget } from '../sheet.js'
+import { SLED_RADIUS, SHEET, MAX_SPEED, MAX_ANGLE, DT, FALL_LINE, TARGET, inTarget } from '../sheet.js'
 
 // 정해진 시간(초)만큼 step을 반복한다. 매 걸음 결과를 기록해서 돌려준다
 function run(sleds, seconds) {
@@ -28,6 +28,24 @@ test('곧게 던지면 계산한 거리만큼 가서 멈춘다', () => {
 test('최대 힘으로 곧게 던지면 위쪽 끝으로 떨어져 사라진다', () => {
   const { final } = run([launch(0, { angle: 0, power: 1 }, 'a')], 10)
   expect(final).toHaveLength(0)
+})
+
+test('떨어지는 줄은 과녁 바깥 원의 위쪽 끝(20칸)이다', () => {
+  expect(FALL_LINE).toBe(TARGET.y - TARGET.rings[0])
+  expect(FALL_LINE).toBe(20)
+})
+
+test('가운데가 떨어지는 줄을 넘으면 바로 빠지고, 줄 안쪽에 멈추면 남는다', () => {
+  // 줄 바로 바깥(19.9칸)으로 넘어가는 썰매: 빠진다
+  expect(step([sled({ x: 50, y: FALL_LINE + 0.1, vy: -30 })])).toHaveLength(0)
+  // 줄 바로 안쪽(21칸)에 멈춰 있는 썰매: 그대로 남는다 (반쯤 걸친 채로 남는 썰매는 없다)
+  expect(step([sled({ x: 50, y: FALL_LINE + 1 })])).toHaveLength(1)
+})
+
+test('멈춘 썰매는 언제나 떨어지는 줄 안쪽에 있다', () => {
+  for (let power = 0.5; power <= 1; power += 0.02) {
+    for (const s of simulate([launch(0, { angle: 0, power }, 'a')])) expect(s.y).toBeGreaterThanOrEqual(FALL_LINE)
+  }
 })
 
 test('옆벽에 맞으면 튕겨 나온다', () => {

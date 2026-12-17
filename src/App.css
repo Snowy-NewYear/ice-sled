@@ -47,7 +47,20 @@ body {
   position: relative;
   overflow: hidden;
   cursor: pointer;
-  background-color: #ece8f2; /* 화면이 그림보다 넓을 때 양옆에 남는 곳: 눈밭 색 */
+  background-color: #ece8f2; /* 그림을 불러오기 전 잠깐 보이는 눈밭 색 */
+}
+
+/* 연못 그림 두 겹 (PondSheet): 뒤는 화면에 꽉 차게 흐리게, 앞은 얼음판 위치에 꼭 맞춰서 */
+.pond-back {
+  position: absolute;
+  inset: -24px; /* 흐리게 하면 가장자리가 비치므로 화면보다 조금 크게 */
+  background-size: cover;
+  background-position: center;
+  filter: blur(10px) brightness(1.04);
+}
+.pond-front {
+  position: absolute;
+  background-size: 100% 100%;
   background-repeat: no-repeat;
 }
 

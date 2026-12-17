@@ -13,6 +13,7 @@ import PondSheet from './PondSheet.jsx'
 import SettingsButton from './SettingsPanel.jsx'
 import { playSfx } from './sound.js'
 import { sfxEvents } from './sfxEvents.js'
+import { newlyFallen, fallingFrames, pruneFalling } from './falling.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 import { mySide } from '../net/perspective.js'
 import { myName, iGa } from '../net/nickname.js'
@@ -42,6 +43,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     guide: 0, // 힘 가이드: 고정한 각도로 과녁 정중앙에 멈추는 힘 (0~1)
     sentPower: null, // 서버에 보낸 힘 (보낸 뒤에는 게이지를 멈춰 두고 탭을 무시한다)
     serverKey: '', // 서버의 조준 단계·경기 단계·던지기 번호 (바뀌면 다시 탭을 받는다)
+    falling: [], // 떨어지는 중인 썰매 효과 (ui/falling.js)
   })
   const canvasRef = useRef(null)
   // 안내 글에 보여 줄 내 조준 단계 (ref의 stage와 같은 값)
@@ -119,6 +121,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
       while (a.acc >= DT) {
         const next = step(a.sleds)
         for (const e of sfxEvents(a.sleds, next)) playSfx(e) // 부딪힘·벽 튕김 소리
+        g.falling.push(...newlyFallen(a.sleds, next, now)) // 떨어진 썰매: 잠깐 작아지며 사라지는 효과
         a.sleds = next
         a.acc -= DT
         if (isSettled(a.sleds)) {
@@ -133,6 +136,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     if (v.turnMsLeft === null || v.turnMsLeft === undefined) setSeconds(null)
     else setSeconds(Math.ceil(Math.max(0, v.turnMsLeft - (now - g.viewAt)) / 1000))
 
+    g.falling = pruneFalling(g.falling, now) // 다 사라진 효과는 지운다
     const canvas = canvasRef.current
     if (!canvas) return
     // 그릴 썰매: 움직이는 중이면 폰에서 계산한 자리, 멈췄는데 서버가 아직 정리 전이면 서버가 정한 멈출 자리
@@ -155,7 +159,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
         sleds = [...sleds, { owner: v.match.current, x: START.x, y: START.y, waiting: true }]
       }
     }
-    drawSheet(canvas.getContext('2d'), { sleds, aim, animals })
+    drawSheet(canvas.getContext('2d'), { sleds, aim, animals, falling: fallingFrames(g.falling, now) })
   })
 
   // 화면을 탭했을 때: 내 차례면 각도 → 힘 순서로 고정해서 서버에 보낸다

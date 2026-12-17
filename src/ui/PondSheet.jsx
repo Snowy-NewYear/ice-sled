@@ -27,23 +27,30 @@ export default function PondSheet({ canvasRef, hint, onPointerDown, children }) 
       ref={boxRef}
       className={`game ${L ? L.kind : ''}`}
       onPointerDown={onPointerDown}
-      style={
-        L
-          ? {
-              backgroundImage: `url(${L.bg.src})`,
-              backgroundSize: `${L.bg.w * L.s}px ${L.bg.h * L.s}px`,
-              backgroundPosition: `${L.ox}px ${L.oy}px`,
-            }
-          : undefined
-      }
     >
+      {L && (
+        <>
+          {/* 뒤: 같은 그림을 화면에 꽉 차게 키워 흐리게. 화면이 그림보다 넓을 때 양옆 빈 곳을 채운다 */}
+          <div className="pond-back" style={{ backgroundImage: `url(${L.bg.src})` }} />
+          {/* 앞: 얼음판 위치에 꼭 맞춘 그림 */}
+          <div
+            className="pond-front"
+            style={{
+              backgroundImage: `url(${L.bg.src})`,
+              left: L.ox,
+              top: L.oy,
+              width: L.bg.w * L.s,
+              height: L.bg.h * L.s,
+            }}
+          />
+        </>
+      )}
       {L && (
         <canvas
           ref={canvasRef}
           className="sheet"
           width={LANE.width}
           height={LANE.height}
-          data-ice-top={L.iceTop} // 얼음이 끝나는 줄(칸): drawSheet가 썰매를 여기서 사라지게 그린다
           style={{ left: L.lane.left, top: L.lane.top, width: L.lane.width, height: L.lane.height }}
         />
       )}

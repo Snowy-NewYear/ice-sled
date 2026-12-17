@@ -11,6 +11,12 @@ export const SHEET = { width: 100, height: 420 }
 // (배경 그림 scripts/make_art.py 도 같이 바꿔야 한다)
 export const TARGET = { x: 50, y: 70, rings: [50, 33, 16] }
 
+// 떨어지는 줄: 썰매 가운데가 이 줄(칸)보다 위로 넘어가면 얼음 끝에서 떨어져 빠진다.
+// 과녁 바깥 원의 위쪽 끝(70 - 50 = 20칸)이고, 배경 그림에서는 담장 아래 얼음이 끝나는 줄이다.
+// 폰과 PC, 서버가 모두 같은 줄을 쓴다. (예전에는 판 맨 위 -8칸이라 그림 속 얼음 끝과 달라서,
+// 담장 위에 반쯤 작아진 썰매가 남거나 안 보이는 썰매가 판에 남는 문제가 있었다)
+export const FALL_LINE = TARGET.y - TARGET.rings[0]
+
 // 썰매가 출발하는 자리
 export const START = { x: 50, y: 390 }
 

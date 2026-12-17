@@ -7,7 +7,7 @@
 //   - x, y: 위치 (칸)
 //   - vx, vy: 속도 (칸/초). 위로 가면 vy가 음수
 import {
-  SHEET, START, SLED_RADIUS, FRICTION, MAX_SPEED, WALL_BOUNCE, SLED_BOUNCE, STOP_SPEED, MAX_ANGLE, DT,
+  SHEET, START, SLED_RADIUS, FALL_LINE, FRICTION, MAX_SPEED, WALL_BOUNCE, SLED_BOUNCE, STOP_SPEED, MAX_ANGLE, DT,
 } from './sheet.js'
 
 // 값을 min ~ max 사이로 자른다
@@ -104,7 +104,7 @@ function keepInside(s) {
 }
 
 // 모든 썰매를 dt초만큼 움직인다: 이동 → 부딪힘 → 떨어짐.
-// 위쪽 끝을 넘어간 썰매는 떨어져서 빠진다. 입력 배열은 바꾸지 않고 새 배열을 돌려준다.
+// 가운데가 떨어지는 줄(FALL_LINE)을 넘어간 썰매는 떨어져서 빠진다. 입력 배열은 바꾸지 않고 새 배열을 돌려준다.
 export function step(sleds, dt = DT) {
   const moved = sleds.map((s) => moveOne(s, dt))
   // 썰매 쌍을 배열 순서대로 검사한다 (그래야 같은 입력이면 결과가 언제나 같다)
@@ -112,7 +112,7 @@ export function step(sleds, dt = DT) {
     for (let j = i + 1; j < moved.length; j++) collide(moved[i], moved[j])
   }
   moved.forEach(keepInside)
-  return moved.filter((s) => s.y >= -SLED_RADIUS)
+  return moved.filter((s) => s.y >= FALL_LINE)
 }
 
 // 모든 썰매가 멈출 때까지 계산해서 멈춘 결과와 걸린 시간(초)을 돌려준다.

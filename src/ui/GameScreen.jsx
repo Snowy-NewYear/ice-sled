@@ -14,6 +14,7 @@ import PondSheet from './PondSheet.jsx'
 import SettingsButton from './SettingsPanel.jsx'
 import { playSfx } from './sound.js'
 import { sfxEvents } from './sfxEvents.js'
+import { newlyFallen, fallingFrames, pruneFalling } from './falling.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 
 // 컴퓨터 차례: 화살표·게이지를 적어도 이만큼(ms) 흔든 다음 멈춘다 (사람처럼 보이게)
@@ -41,6 +42,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
     guide: 0, // 힘 가이드: 고정한 각도로 과녁 정중앙에 멈추는 힘 (0~1)
     acc: 0, // 아직 계산하지 않고 쌓인 시간(초)
     bot: null, // 컴퓨터가 고른 샷과 멈출 시각 { shot, angleAt, powerAt }
+    falling: [], // 떨어지는 중인 썰매 효과 (ui/falling.js)
   })
   // 지금 컴퓨터 차례인지
   const isBotTurn = (m) => mode === 'computer' && m.current === 1 && m.phase === 'aim'
@@ -78,6 +80,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
       while (g.acc >= DT) {
         const nextSleds = step(g.sleds)
         for (const e of sfxEvents(g.sleds, nextSleds)) playSfx(e) // 부딪힘·벽 튕김 소리
+        g.falling.push(...newlyFallen(g.sleds, nextSleds, now)) // 떨어진 썰매: 잠깐 작아지며 사라지는 효과
         g.sleds = nextSleds
         g.acc -= DT
         if (isSettled(g.sleds)) {
@@ -112,6 +115,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
         update(throwSled(g.match, shot))
       }
     }
+    g.falling = pruneFalling(g.falling, now) // 다 사라진 효과는 지운다
     const canvas = canvasRef.current
     if (!canvas) return
     let aim = null
@@ -125,7 +129,7 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
         guide: g.guide,
       }
     }
-    drawSheet(canvas.getContext('2d'), { sleds: g.sleds, aim, animals })
+    drawSheet(canvas.getContext('2d'), { sleds: g.sleds, aim, animals, falling: fallingFrames(g.falling, now) })
   })
 
   // 화면을 탭했을 때

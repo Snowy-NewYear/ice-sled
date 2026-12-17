@@ -162,29 +162,25 @@ function drawTarget(ctx, scale) {
   ctx.textAlign = 'start' // 다른 글씨(힘 게이지 '과녁')에 영향 없게 되돌린다
 }
 
-// 얼음 끝을 넘어가는 썰매: 담장을 뚫고 지나가 보이지 않게, 얼음 끝에 닿으면서 작아지며 사라진다 (떨어지는 느낌)
-// 썰매 위쪽이 얼음 끝에 닿을 때부터 작아지기 시작해서, 썰매 반지름만큼 더 가면 다 사라진다.
-// (규칙 코드는 그대로: 썰매가 빠지는 때는 rules/physics.js가 정한다. 여기서는 보이는 모습만 바꾼다)
-function drawFallingSled(ctx, sled, animal, iceTop) {
-  const start = iceTop + SLED_RADIUS // 썰매 위쪽이 얼음 끝에 닿는 자리
-  const k = Math.max(0, Math.min(1, (sled.y - iceTop) / (start - iceTop))) // 1: 그대로, 0: 사라짐
-  if (k <= 0) return
-  if (k >= 1) return drawSled(ctx, sled, animal, SCALE)
-  const cx = sled.x * SCALE
-  const cy = sled.y * SCALE
+// 떨어지는 썰매 (ui/falling.js가 만든 모습): 그 자리에서 작아지며 흐려진다. k: 1 원래 크기 → 0 사라짐
+// 판 위의 썰매는 언제나 원래 크기로 그리고, 이미 규칙에서 빠진 썰매만 이렇게 그린다 (잔상이 남지 않게)
+function drawFallingSled(ctx, f, animal) {
+  const cx = f.x * SCALE
+  const cy = f.y * SCALE
   ctx.save()
-  ctx.globalAlpha = k
+  ctx.globalAlpha = f.k
   ctx.translate(cx, cy)
-  ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k) // 멀어지듯 작아진다
+  ctx.scale(0.4 + 0.6 * f.k, 0.4 + 0.6 * f.k) // 멀어지듯 작아진다
   ctx.translate(-cx, -cy)
-  drawSled(ctx, sled, animal, SCALE)
+  drawSled(ctx, f, animal, SCALE)
   ctx.restore()
 }
 
 // 얼음판 전체를 그린다.
 // sleds: 그릴 썰매들, animals: [플레이어0 동물, 플레이어1 동물]
 // aim: 조준 중이면 { angle, power, stage, owner }, 아니면 null
-export function drawSheet(ctx, { sleds, aim, animals }) {
+// falling: 떨어지는 중인 썰매 모습들 [{ owner, x, y, k }] (ui/falling.js의 fallingFrames)
+export function drawSheet(ctx, { sleds, aim, animals, falling = [] }) {
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, LANE.width, LANE.height) // 투명하게 지워서 뒤의 배경 그림이 보이게
   drawTarget(ctx, SCALE)
@@ -193,7 +189,6 @@ export function drawSheet(ctx, { sleds, aim, animals }) {
   if (aim) list.push({ owner: aim.owner, x: START.x, y: START.y, waiting: true }) // 던질 썰매
   list.sort((a, b) => a.y - b.y)
   if (aim) drawAim(ctx, aim, SCALE)
-  // 얼음이 끝나는 줄(iceTop, 칸): 그림 속 담장 아래 끝. PondSheet가 캔버스에 적어 둔다 (폰 0칸, PC 약 20칸)
-  const iceTop = Number(ctx.canvas?.dataset?.iceTop ?? 0)
-  for (const s of list) drawFallingSled(ctx, s, animals[s.owner], iceTop)
+  for (const f of falling) drawFallingSled(ctx, f, animals[f.owner]) // 떨어지는 썰매는 담장 쪽이라 먼저
+  for (const s of list) drawSled(ctx, s, animals[s.owner], SCALE)
 }
