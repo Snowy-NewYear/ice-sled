@@ -3,6 +3,7 @@
 import { useRef, useState, useLayoutEffect } from 'react'
 import { pondLayout } from './pond.js'
 import { LANE } from './drawSheet.js'
+import { SHEET, START } from '../rules/sheet.js'
 
 // overlay: 얼음판 자리(L)에 맞춰 얹을 것을 그리는 함수 (휴대폰의 라운드·남은 썰매 표시)
 export default function PondSheet({ canvasRef, hint, onPointerDown, overlay, children }) {
@@ -17,12 +18,14 @@ export default function PondSheet({ canvasRef, hint, onPointerDown, overlay, chi
     return () => ro.disconnect()
   }, [])
   const L = box && pondLayout(box)
-  // 안내 띠: 폰은 얼음판 바로 아래, PC는 얼음 길이 화면 끝까지 닿아서 길 오른쪽 연못 위, 출발 썰매 높이에
+  // 안내 띠: 폰은 얼음판 바로 아래. PC는 얼음 길이 화면 끝까지 닿아서, 화면 가운데(얼음 길 위) 조준 부채꼴 바로 위에
+  // (사용자 피드백 2026-12-18: PC에서 오른쪽으로 빠져 있어 거슬림 → 가운데로)
+  const fanTop = L && L.lane.top + (START.y - 56) * (L.lane.width / SHEET.width) // 조준 부채꼴 꼭대기 (반지름 56칸)
   const hintStyle = !L
     ? undefined
     : L.kind === 'mobile'
       ? { top: L.lane.top + L.lane.height + 8 * L.s, bottom: 'auto' }
-      : { left: L.lane.left + L.lane.width + 28 * L.s, right: 'auto', margin: 0, bottom: 110 * L.s }
+      : { top: fanTop - 12, bottom: 'auto', transform: 'translateY(-100%)' }
   return (
     <div
       ref={boxRef}
