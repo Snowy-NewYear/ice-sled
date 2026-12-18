@@ -12,6 +12,7 @@ import OnlineGameScreen from './OnlineGameScreen.jsx'
 import ResultScreen from './ResultScreen.jsx'
 import { BG_STYLE, SledPicture, TargetPicture } from './StartScreen.jsx'
 import { playSfx } from './sound.js'
+import SledParade from './SledParade.jsx'
 
 // 방 들어가기 오류 문구
 const ROOM_ERRORS = {
@@ -54,8 +55,10 @@ export default function OnlineScreen({ onHome, computer = false }) {
   // 서버에 아직 연결되지 않았다
   if (status !== 'online' || place === null) {
     return (
-      <div className="menu">
-        <p className="menu-text">
+      // 시작 화면과 같은 연못 위로 동물들이 썰매를 타고 슝슝 지나간다 (첫 썰매에는 내 동물)
+      <div className="menu start waiting" style={BG_STYLE}>
+        <SledParade first={myAnimal()} />
+        <p className="start-text waiting-text" role="status">
           {status === 'waking' ? '서버를 깨우는 중… (30초쯤 걸릴 수 있어요)' : '서버에 연결하는 중…'}
         </p>
         <button className="btn btn-sub" onClick={onHome}>뒤로</button>
@@ -71,8 +74,8 @@ export default function OnlineScreen({ onHome, computer = false }) {
   // 컴퓨터와 하기: 게임이 시작되기를 기다린다
   if (computer) {
     return (
-      <div className="menu">
-        <p className="menu-text">컴퓨터와 하기 준비 중…</p>
+      <div className="menu start waiting" style={BG_STYLE}>
+        <p className="start-text waiting-text" role="status">컴퓨터와 하기 준비 중…</p>
         <button className="btn btn-sub" onClick={onHome}>뒤로</button>
       </div>
     )
@@ -170,7 +173,7 @@ function Entrance({ roomError, send, onBack }) {
   }
 
   return (
-    <div className="menu">
+    <div className="menu start" style={BG_STYLE}>
       <h1 className="title title-small">친구와 하기</h1>
       <button className="btn" onClick={() => send('room:create')}>방 만들기</button>
       <form className="card join-card" onSubmit={join}>

@@ -563,3 +563,22 @@ body {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ── 기다리는 화면(서버 연결 중, 컴퓨터와 하기 준비 중): 연못 위 글씨 + 지나가는 썰매들 ── */
+/* 썰매 행렬 캔버스는 화면 전체에 깔리고 글씨·버튼은 그 위에 (누르는 것은 막지 않는다) */
+.sled-parade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.waiting > :not(.sled-parade) { position: relative; z-index: 1; }
+/* 썰매가 글씨 뒤로 지나가도 잘 읽히게 반투명 크림 띠 */
+.waiting-text {
+  margin: 0 0 6px;
+  padding: 6px 18px 8px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.85);
+}
