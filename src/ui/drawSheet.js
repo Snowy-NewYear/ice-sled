@@ -51,6 +51,8 @@ export function drawSled(ctx, sled, animal, scale) {
   ctx.fillStyle = c.body
   ctx.fillRect(x - r + 6, y - 1, r * 2 - 12, 10)
   // 타고 있는 동물 (32×32 뒷모습을 1.5배인 48×48로): 썰매 위에 앉은 것처럼 조금 위로
+  // animal이 null이면 빈 썰매 (친구와 하기 방에서 친구를 기다릴 때)
+  if (animal === null) return
   const sheet = image('animals')
   const row = Math.max(0, ANIMALS.indexOf(animal))
   if (sheet) ctx.drawImage(sheet, 0, row * 32, 32, 32, x - 24, y - 38, 48, 48)

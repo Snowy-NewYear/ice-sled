@@ -1,5 +1,5 @@
 // 친구와 하기 (온라인 1대1): 서버에 접속해서 지금 있는 곳에 맞는 화면을 보여 준다
-//   서버 연결 중 → 친구와 하기 화면(방 만들기 / 코드로 들어가기) → 기다리는 화면(방 코드) → 게임 → 결과
+//   서버 연결 중 → 친구와 하기 화면(방 만들기 / 코드로 들어가기) → 방(방 코드, 친구가 오면 방장이 시작!) → 게임 → 결과
 // 로그인한 사람의 컴퓨터와 하기(computer)도 이 화면을 쓴다: 승패를 기록하려고 서버에서 컴퓨터와 한다
 //   서버 연결 중 → (바로) 게임 → 결과 (다시 하기 / 처음으로)
 // 이 화면이 사라지면(시작 화면으로 돌아가면) 서버 연결도 끊긴다.
@@ -10,11 +10,14 @@ import { villageName, myName } from '../net/nickname.js'
 import { myAnimal } from '../net/character.js'
 import OnlineGameScreen from './OnlineGameScreen.jsx'
 import ResultScreen from './ResultScreen.jsx'
+import { BG_STYLE, SledPicture, TargetPicture } from './StartScreen.jsx'
+import { playSfx } from './sound.js'
 
 // 방 들어가기 오류 문구
 const ROOM_ERRORS = {
   notFound: '없는 방 코드예요',
   full: '이미 두 명이 들어간 방이에요',
+  closed: '방장이 방을 나갔어요',
 }
 
 // onHome: 시작 화면으로 돌아가기, computer: 컴퓨터와 하기인지
@@ -62,23 +65,8 @@ export default function OnlineScreen({ onHome, computer = false }) {
 
   if (place === 'game' && game) return <OnlineGameScreen game={game} send={send} onLeave={onHome} />
 
-  // 방을 만들고 친구를 기다리는 중
-  if (place === 'room' && room) {
-    return (
-      <div className="menu">
-        <h1 className="title title-small">방 코드</h1>
-        <div className="card room-card">
-          <div className="room-code-row">
-            <div className="room-code">{room.code}</div>
-            <CopyButton code={room.code} />
-          </div>
-          <div className="room-tip">친구에게 이 코드를 알려 주세요</div>
-        </div>
-        <p className="menu-text">친구를 기다리는 중…</p>
-        <button className="btn btn-sub" onClick={() => send('room:leave')}>취소</button>
-      </div>
-    )
-  }
+  // 방에서 기다리는 중 (방장: 친구를 기다렸다가 [시작!], 친구: 방장이 시작하기를 기다림)
+  if (place === 'room' && room) return <RoomWaiting room={room} send={send} />
 
   // 컴퓨터와 하기: 게임이 시작되기를 기다린다
   if (computer) {
@@ -92,6 +80,48 @@ export default function OnlineScreen({ onHome, computer = false }) {
 
   // 입구: 방 만들기 / 친구 방에 들어가기
   return <Entrance roomError={roomError} send={send} onBack={onHome} />
+}
+
+// 방에서 기다리는 화면 (사용자 요청 2026-12-18: 연못 위 방 코드 카드 + 과녁 + 빈 썰매.
+// 친구가 들어오면 빈 썰매에 친구가 타서 나타나고, 방장의 [취소]가 [시작!]으로 바뀐다)
+// 썰매에는 늘 "상대"가 탄다: 방장 화면에는 들어온 친구가, 친구 화면에는 방장이 보인다
+function RoomWaiting({ room, send }) {
+  const host = room.mySeat !== 1 // 내가 방장인지
+  const seats = room.seats ?? []
+  const other = seats[host ? 1 : 0] // 상대 (방장 화면에서 친구가 아직 없으면 undefined)
+  // 이름이 없으면 서버가 '친구'로 보낸다: "친구 님"이 되지 않게
+  const who = (name) => (name === '친구' ? '친구가' : `${name} 님이`)
+
+  let text = '친구를 기다리는 중…'
+  if (!host) text = '방장이 시작하기를 기다리는 중…'
+  else if (other) text = `${who(other.name)} 들어왔어요!`
+
+  return (
+    <div className="menu start room" style={BG_STYLE}>
+      <h1 className="title title-small">방 코드</h1>
+      <div className="card room-card">
+        <div className="room-code-row">
+          <div className="room-code">{room.code}</div>
+          {host && <CopyButton code={room.code} />}
+        </div>
+        <div className="room-tip">{host ? '친구에게 이 코드를 알려 주세요' : '친구 방에 들어왔어요'}</div>
+      </div>
+      <TargetPicture />
+      {/* 상대가 바뀌면(들어오면) 썰매를 새로 그리며 통 튀어나오게 한다 */}
+      <div key={other ? `${other.name}-${other.animal}` : 'empty'} className={other ? 'room-sled arrive' : 'room-sled'}>
+        <SledPicture animal={other ? other.animal : null} owner={1} />
+      </div>
+      <p className="start-text room-text" role="status">{text}</p>
+      {host && other ? (
+        <>
+          <button className="btn btn-start" onClick={() => { playSfx('tap'); send('room:start') }}>시작!</button>
+          <button className="room-leave" onClick={() => send('room:leave')}>나가기</button>
+        </>
+      ) : (
+        <button className="btn btn-start" onClick={() => send('room:leave')}>{host ? '취소' : '나가기'}</button>
+      )}
+    </div>
+  )
 }
 
 // 방 코드 복사 버튼: 누르면 코드를 복사하고 잠깐 체크 표시(✓)로 바뀐다 (윷놀이 초대코드 복사와 같은 방식)

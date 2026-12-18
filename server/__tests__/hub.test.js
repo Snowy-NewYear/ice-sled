@@ -53,7 +53,7 @@ function waitFor(socket, event, pred = () => true, ms = 3000) {
 }
 const place = (p) => (d) => d.place === p
 
-// A가 방을 만들고, B가 코드(소문자로 바꿔서)로 들어와 게임을 시작한다
+// A가 방을 만들고, B가 코드(소문자로 바꿔서)로 들어와 방에서 만난 뒤, 방장 A가 [시작!]으로 게임을 시작한다
 async function startGame({ tokens = [] } = {}) {
   const a = connectAs('a', { name: '하나', token: tokens[0] })
   await waitFor(a, 'where', place('entrance'))
@@ -63,6 +63,9 @@ async function startGame({ tokens = [] } = {}) {
   const b = connectAs('b', { name: '두리', animal: 'fox', token: tokens[1] })
   await waitFor(b, 'where', place('entrance'))
   b.emit('room:join', { code: ` ${code.toLowerCase()} ` })
+  await waitFor(b, 'where', place('room'))
+  await waitFor(a, 'room', (r) => r.seats.length === 2)
+  a.emit('room:start')
   await waitFor(a, 'where', place('game'))
   await waitFor(b, 'where', place('game'))
   const va = await waitFor(a, 'game')
@@ -70,7 +73,7 @@ async function startGame({ tokens = [] } = {}) {
   return { a, b, code, va, vb }
 }
 
-test('방 만들기 → 4글자 코드, 소문자 코드로 들어오면 둘 다 게임 시작 (자리 번호가 서로 다름)', async () => {
+test('방 만들기 → 4글자 코드, 소문자 코드로 들어와 방장이 시작하면 둘 다 게임 시작 (자리 번호가 서로 다름)', async () => {
   const { code, va, vb } = await startGame()
   expect(code).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/)
   expect([va.mySeat, vb.mySeat].sort()).toEqual([0, 1])
@@ -98,6 +101,8 @@ test('이름은 앞뒤 빈칸을 지우고 1~8글자가 아니면 친구', async
   const b = connectAs('b', { name: '  두리  ', animal: 'tiger' })
   await waitFor(b, 'where', place('entrance'))
   b.emit('room:join', { code })
+  await waitFor(a, 'room', (r) => r.seats.length === 2)
+  a.emit('room:start')
   const v = await waitFor(b, 'game')
   expect(v.seats).toEqual([
     { name: '친구', animal: 'rabbit', status: 'playing' },
@@ -144,32 +149,70 @@ async function hostLeavesRoom() {
   return code
 }
 
-test('방장이 방에서 끊겨도 1분(테스트는 짧게) 동안은 방이 남아 친구가 들어오면 시작, 방장은 resume으로 게임에 돌아온다', async () => {
+test('방장이 방에서 끊겨도 1분(테스트는 짧게) 동안은 방이 남아 친구가 들어와 기다리고, 방장이 resume으로 돌아와 시작하면 게임', async () => {
   const code = await hostLeavesRoom()
   const b = connectAs('b', { name: '두리' })
   await waitFor(b, 'where', place('entrance'))
   b.emit('room:join', { code })
-  await waitFor(b, 'where', place('game'))
-  // 방장 자리는 '끊김'으로 시작한다 (차례가 오면 컴퓨터가 대신 던진다)
-  const vb = await waitFor(b, 'game', (v) => v.seats[0].status === 'away')
-  expect(vb.seats.map((s) => s.name)).toEqual(['하나', '두리'])
-  // 방장이 같은 페이지로 돌아오면(resume: true) 게임으로
+  await waitFor(b, 'where', place('room'))
+  expect(await waitFor(b, 'room')).toEqual({ code, mySeat: 1, seats: [{ name: '하나', animal: 'rabbit' }, { name: '두리', animal: 'rabbit' }] })
+  // 방장이 같은 페이지로 돌아오면(resume: true) 친구가 들어와 있는 방으로
   const a2 = connectAs('a', { name: '하나', resume: true })
-  await waitFor(a2, 'where', place('game'))
+  await waitFor(a2, 'where', place('room'))
+  expect((await waitFor(a2, 'room')).seats).toHaveLength(2)
+  a2.emit('room:start')
   expect((await waitFor(a2, 'game')).mySeat).toBe(0)
-  await waitFor(b, 'game', (v) => v.seats[0].status === 'playing')
+  await waitFor(b, 'where', place('game'))
+})
+
+test('친구는 시작할 수 없고, 방장 혼자서도 시작할 수 없다', async () => {
+  const a = connectAs('a', { name: '하나' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('room:create')
+  const { code } = await waitFor(a, 'room')
+  a.emit('room:start') // 혼자: 아무 일도 없다
+  const b = connectAs('b', { name: '두리' })
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('room:join', { code })
+  await waitFor(b, 'room')
+  b.emit('room:start') // 친구: 아무 일도 없다
+  await new Promise((r) => setTimeout(r, 150))
+  expect(a.log.some((e) => e.event === 'game')).toBe(false)
+  expect(b.log.some((e) => e.event === 'game')).toBe(false)
+})
+
+test('방에서 친구가 나가면 방장은 다시 혼자 (빈 자리), 방장이 나가면 친구는 입구로 + closed', async () => {
+  const a = connectAs('a', { name: '하나' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('room:create')
+  const { code } = await waitFor(a, 'room')
+  const b = connectAs('b', { name: '두리' })
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('room:join', { code })
+  await waitFor(a, 'room', (r) => r.seats.length === 2)
+  b.emit('room:leave')
+  await waitFor(b, 'where', place('entrance'))
+  expect((await waitFor(a, 'room', (r) => r.seats.length === 1)).seats).toEqual([{ name: '하나', animal: 'rabbit' }])
+  // 다시 들어왔다가, 이번엔 방장이 나간다
+  b.emit('room:join', { code })
+  await waitFor(a, 'room', (r) => r.seats.length === 2)
+  a.emit('room:leave')
+  await waitFor(b, 'where', place('entrance'))
+  expect(await waitFor(b, 'room:error')).toEqual({ error: 'closed' })
 })
 
 test('방장이 방에서 끊겼다가 시간 안에 resume: true로 돌아오면 같은 코드의 기다리는 화면으로', async () => {
   const code = await hostLeavesRoom()
   const a2 = connectAs('a', { resume: true })
   await waitFor(a2, 'where', place('room'))
-  expect(await waitFor(a2, 'room')).toEqual({ code })
+  expect(await waitFor(a2, 'room')).toEqual({ code, mySeat: 0, seats: [{ name: '하나', animal: 'rabbit' }] })
   // 남겨 둔 시간이 지나도 방은 그대로 (돌아왔으니 예약이 취소됐다)
   await new Promise((r) => setTimeout(r, FAST.roomGraceMs + 200))
   const b = connectAs('b')
   await waitFor(b, 'where', place('entrance'))
   b.emit('room:join', { code })
+  await waitFor(a2, 'room', (r) => r.seats.length === 2)
+  a2.emit('room:start')
   await waitFor(a2, 'where', place('game'))
   await waitFor(b, 'where', place('game'))
 })
@@ -315,6 +358,8 @@ test('친구와 하기: 둘 다 나가기로 나가면 둘 다 패로 기록', a
   const b = connectAs('b', { name: '두리', token: 'tokB' })
   await waitFor(b, 'where', place('entrance'))
   b.emit('room:join', { code })
+  await waitFor(a, 'room', (r) => r.seats.length === 2)
+  a.emit('room:start')
   const vb = await waitFor(b, 'game')
   // 둘 다 나간 판 → 이긴 사람 없음 → 나간 사람은 모두 패
   a.emit('game:leave')

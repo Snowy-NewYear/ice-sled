@@ -49,7 +49,7 @@ function MyRecord() {
 }
 
 // 얼음 위 과녁 (위에서 비스듬히 본 납작한 원): 픽셀 하나하나 칠해서 픽셀아트처럼
-function TargetPicture() {
+export function TargetPicture() {
   const ref = useRef(null)
   useEffect(() => {
     const ctx = ref.current.getContext('2d')
@@ -87,7 +87,8 @@ function TargetPicture() {
 }
 
 // 내 동물이 썰매에 탄 그림 + 얼음에 난 썰매 자국과 튀는 눈 (동물 그림을 다 불러올 때까지 잠깐 다시 그린다)
-export function SledPicture({ animal }) {
+// animal이 null이면 빈 썰매, owner는 좌석 색 (0: 내 색, 1: 상대 색)
+export function SledPicture({ animal, owner = 0 }) {
   const ref = useRef(null)
   useEffect(() => {
     let tries = 0
@@ -106,12 +107,12 @@ export function SledPicture({ animal }) {
       // 튀는 눈
       ctx.fillStyle = '#ffffff'
       for (const [x, y] of [[4, 68], [1, 74], [6, 78], [50, 68], [53, 74], [48, 78]]) ctx.fillRect(x, y, 2, 2)
-      drawSled(ctx, { owner: 0, x: 14, y: 22 }, animal, 2)
+      drawSled(ctx, { owner, x: 14, y: 22 }, animal, 2)
       if (++tries < 20) timer = setTimeout(draw, 100)
     }
     let timer = setTimeout(draw, 0)
     return () => clearTimeout(timer)
-  }, [animal])
+  }, [animal, owner])
   return <canvas ref={ref} className="start-sled" width={56} height={100} />
 }
 

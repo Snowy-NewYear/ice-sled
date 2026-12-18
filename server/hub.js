@@ -24,9 +24,9 @@ const cleanAnimal = (animal) => (ANIMALS.includes(animal) ? animal : 'rabbit')
 export function createHub(io, timing = {}, store = createNullStore()) {
   const { turnMs, botDelayMs, roundPauseMs, settlePadMs, emptyGraceMs, roomGraceMs = 60000 } = timing
   // playerId → { playerId, name, animal, socket, place, gameId, roomTimer, userId }
-  //   place: 'entrance'(입구) | 'room'(방에서 친구를 기다리는 중) | 'game'(게임 화면) | 'away'(게임 중 끊김)
+  //   place: 'entrance'(입구) | 'room'(방에서 기다리는 중: 방장이면 친구를, 친구면 시작을) | 'game'(게임 화면) | 'away'(게임 중 끊김)
   //   gameId: 나가지 않은 게임이 있으면 그 번호
-  //   roomTimer: 방장이 기다리다 끊겼을 때, 1분 뒤 방을 없애는 예약 (없으면 null)
+  //   roomTimer: 방에서 기다리다 끊겼을 때, 1분 뒤 방을 없애는 예약 (없으면 null)
   //   userId: 로그인한 계정 id (손님은 null). 승패 기록에 쓴다
   const people = new Map()
   // gameId → { game, players: [playerId], names: [이름], code, userIds: [계정 id | null], bots: [컴퓨터 자리인지] }
@@ -47,6 +47,32 @@ export function createHub(io, timing = {}, store = createNullStore()) {
     person.roomTimer = null
   }
 
+  // 방에 있는 사람들에게 방 모습을 보낸다: 코드, 들어온 사람들(방장이 먼저)의 이름·동물, 내 자리 번호
+  // (화면은 두 번째 자리가 비어 있으면 빈 썰매를, 차 있으면 친구가 탄 썰매를 그린다)
+  function sendRoom(code) {
+    const players = rooms.playersOf(code)
+    const seats = players.map((p) => ({ name: p.name, animal: p.animal }))
+    players.forEach((p, mySeat) => {
+      const person = people.get(p.playerId)
+      if (person?.place === 'room') person.socket?.emit('room', { code, seats, mySeat })
+    })
+  }
+
+  // 시작 전 방에서 이 사람을 뺀다. 방장이 나가 방이 없어지면 남은 친구를 입구로 보내며 알려 주고,
+  // 친구가 나가면 방장에게 빈 자리가 된 방 모습을 다시 보낸다
+  function leaveRoom(person) {
+    const result = rooms.leave(person.playerId)
+    if (!result) return
+    if (!result.closed) return sendRoom(result.code)
+    for (const playerId of result.others) {
+      const other = people.get(playerId)
+      if (other?.place !== 'room') continue
+      cancelRoomTimer(other)
+      moveTo(other, 'entrance')
+      other.socket?.emit('room:error', { error: 'closed' })
+    }
+  }
+
   // 게임 화면을 보는 사람들에게 각자의 자리 번호(mySeat)와 함께 게임 모습을 보낸다
   function sendGame(id) {
     const entry = games.get(id)
@@ -60,7 +86,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
     }
   }
 
-  // 게임을 만든다. 친구와 하기: 두 번째 사람이 들어와 방이 시작됐을 때 들어온 순서 [방장, 친구]로.
+  // 게임을 만든다. 친구와 하기: 방장이 [시작!]을 눌렀을 때 들어온 순서 [방장, 친구]로.
   // 컴퓨터와 하기: [나, 컴퓨터] (컴퓨터 자리는 bot: true)
   // (누가 먼저 던질지는 게임이 무작위로 정한다)
   function startGame(code, players) {
@@ -85,7 +111,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       onUpdate: () => sendGame(id),
       onEnd: ({ winner, history }) => endGame(id, winner, history),
     })
-    const awayIds = [] // 방에서 기다리다 끊긴 채로 게임이 시작된 사람 (방장)
+    const awayIds = [] // 방에서 기다리다 끊긴 채로 게임이 시작된 사람
     for (const playerId of entry.players) {
       const person = people.get(playerId)
       person.gameId = id
@@ -208,9 +234,9 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       cancelRoomTimer(person)
       if (code && resume === true) {
         moveTo(person, 'room')
-        socket.emit('room', { code })
+        sendRoom(code)
       } else {
-        if (code) rooms.leave(playerId)
+        if (code) leaveRoom(person)
         moveTo(person, 'entrance')
       }
     }
@@ -224,15 +250,23 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       if (!isFree(person)) return
       const code = rooms.create(seatInfo(person))
       moveTo(person, 'room')
-      socket.emit('room', { code })
+      sendRoom(code)
     })
 
-    // 코드로 방에 들어간다. 들어가지면 (두 번째 사람이라) 바로 게임 시작
+    // 코드로 방에 들어간다. 들어가지면 방장과 함께 방에서 기다린다 (방장 화면의 빈 썰매에 내가 나타난다)
     on('room:join', ({ code }) => {
       if (!isFree(person)) return
       const result = rooms.join(code, seatInfo(person))
       if (!result.ok) return socket.emit('room:error', { error: result.error })
-      startGame(result.code, result.players)
+      moveTo(person, 'room')
+      sendRoom(result.code)
+    })
+
+    // 방장이 [시작!]을 눌렀다: 두 명이 모였으면 게임 시작
+    on('room:start', () => {
+      if (person.place !== 'room') return
+      const result = rooms.start(person.playerId)
+      if (result) startGame(result.code, result.players)
     })
 
     // 컴퓨터와 하기: 컴퓨터 자리와 바로 게임을 시작한다 (승패를 기록하려고 서버에서 한다)
@@ -244,12 +278,12 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       ])
     })
 
-    // 친구를 기다리다 방에서 나간다 (방이 없어진다)
+    // 방에서 나간다 (방장이면 방이 없어지고, 친구면 방장 혼자 남는다)
     on('room:leave', () => {
       if (person.place !== 'room') return
       cancelRoomTimer(person)
-      rooms.leave(person.playerId)
       moveTo(person, 'entrance')
+      leaveRoom(person)
     })
 
     // 각도 고정, 힘 고정 (차례인지, 값이 맞는지는 game.js가 살핀다)
@@ -276,15 +310,15 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       if (!person || socket.data.replaced || person.socket !== socket) return
       person.socket = null
       if (person.place === 'room') {
-        // 코드를 보내려고 카톡 등에 다녀오는 중일 수 있다: 그사이 친구가 들어오면 그대로 시작한다
+        // 코드를 보내려고 카톡 등에 다녀오는 중일 수 있다: 1분 동안은 방에 그대로 남겨 둔다
         const gone = person
         cancelRoomTimer(gone)
         gone.roomTimer = setTimeout(() => {
           gone.roomTimer = null
-          // 1분 안에 돌아오지 않았고 친구도 오지 않았다: 방을 없앤다
+          // 1분 안에 돌아오지 않았고 게임도 시작되지 않았다: 방에서 뺀다 (방장이면 방이 없어진다)
           if (gone.place === 'room' && !gone.socket) {
-            rooms.leave(gone.playerId)
             gone.place = 'entrance'
+            leaveRoom(gone)
           }
         }, roomGraceMs)
         return // place는 'room' 그대로 (돌아오면 방을 다시 보여 준다)

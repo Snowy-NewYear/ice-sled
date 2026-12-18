@@ -536,3 +536,30 @@ body {
 .result-name i, .round-who i { display: inline-block; flex: none; width: 12px; height: 12px; border: 2px solid; border-radius: 3px; }
 .result .rounds { width: 100%; margin: 0; padding: 4px 4px 0; }
 .round-who { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+
+/* ── 친구와 하기 방: 시작 화면과 같은 연못 위에 방 코드 카드 · 과녁 · 상대가 탈 썰매 ── */
+.room .room-card { width: 300px; }
+.room .start-text { margin-bottom: 4px; }
+.room-sled { line-height: 0; }
+/* 친구가 들어오면 썰매가 통 튀어나온다 */
+@media (prefers-reduced-motion: no-preference) {
+  .room-sled.arrive { animation: sled-arrive 0.5s steps(5, end); }
+}
+@keyframes sled-arrive {
+  0% { transform: translateY(24px) scale(0.6); opacity: 0; }
+  60% { transform: translateY(-8px) scale(1.08); opacity: 1; }
+  100% { transform: none; }
+}
+/* 방장 화면의 작은 [나가기] 글자 버튼 */
+.room-leave {
+  margin-top: -4px;
+  padding: 6px 14px;
+  border: 0;
+  background: none;
+  color: #2c2a5e;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
