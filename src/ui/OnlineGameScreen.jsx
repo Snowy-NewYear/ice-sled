@@ -1,4 +1,5 @@
-// 온라인 게임 화면: 얼음판(캔버스) + 위쪽 점수판·남은 시간·[나가기] + 아래쪽 안내 글
+// 온라인 게임 화면: 얼음판(캔버스) + 위쪽 점수판·남은 시간 + 아래쪽 안내 글
+// 나가기는 오른쪽 위 설정(톱니바퀴) 창의 [로비로 돌아가기]로만 한다 (사용자 결정 2026-12-18: 따로 있던 [나가기] 버튼 없앰)
 // 경기 진행은 서버가 정한다. 이 화면은 서버가 보낸 모습(view)을 그리고, 내 탭(각도·힘)을 서버에 보낼 뿐이다.
 //
 // - 나는 늘 자리 0(빨강)으로 보이게 mySide로 바꿔서 그린다
@@ -22,7 +23,7 @@ import { ScoreBoard, RoundBanner, LaneInfo } from './GameScreen.jsx'
 // 내가 직접 조준할 차례인지 (컴퓨터가 대신 두는 중이면 아니다)
 const isMyAim = (v) => v.match.phase === 'aim' && v.match.current === 0 && !v.standIn && v.stage !== null
 
-// game: 서버가 보낸 모습 (mySeat 포함), send: 서버에 보내기, onLeave: [나가기] 뒤 시작 화면으로
+// game: 서버가 보낸 모습 (mySeat 포함), send: 서버에 보내기, onLeave: 설정의 [로비로 돌아가기] 뒤 시작 화면으로
 export default function OnlineGameScreen({ game, send, onLeave }) {
   // 내 쪽에서 본 모습 (나 = 자리 0)
   const view = useMemo(() => mySide(game, game.mySeat), [game])
@@ -181,7 +182,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     }
   }
 
-  // [나가기]: 한 번 물어본 뒤 나간다
+  // 설정 창의 [로비로 돌아가기]: 한 번 물어본 뒤 나간다
   function handleLeave() {
     if (!window.confirm('게임에서 나갈까요? 남은 경기는 컴퓨터가 이어서 해요')) return
     send('game:leave')
@@ -199,13 +200,6 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
           <span className={`timer card ${seconds <= 5 ? 'urgent' : ''}`}>⏱ {seconds}</span>
         </div>
       )}
-      <button
-        className="btn btn-sub leave-btn"
-        onPointerDown={(e) => e.stopPropagation()} // 버튼을 눌러도 얼음판 탭으로 치지 않게
-        onClick={handleLeave}
-      >
-        나가기
-      </button>
       {match.phase === 'roundOver' && <RoundBanner match={match} names={names} animals={animals} />}
     </PondSheet>
   )
