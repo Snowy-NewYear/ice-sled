@@ -2,8 +2,10 @@
 //   카드 한 장 = 제목 + 움직이는 그림(움짤) + 짧은 설명. [닫기/이전] [다음/시작]으로 넘긴다
 //   왼쪽 위 "?" 버튼으로 언제든 다시 볼 수 있다 (HelpButton)
 //   처음 게임에 들어온 사람에게는 시작 화면에서 저절로 열린다 (shouldAutoOpen / markSeen)
-//   저절로 열렸을 때만 "왼쪽 위 ? 버튼으로 다시 볼 수 있어요" 안내를 덧붙인다
-//   (사용자 요청 2026-12-18: "처음에만 나오고 나중에 다시 ?를 볼 때는 이 안내는 나오지 않도록")
+//   저절로 열린 안내를 닫으면: 화면을 어둡게 하고 ? 버튼만 빛나게, 위아래로 움직이는 화살표가 ?를 가리키며
+//   "왼쪽 위 ? 버튼으로 언제든 다시 볼 수 있어요"를 보여 준다 (HelpCoach). 처음 한 번만
+//   (사용자 요청 2026-12-18: "처음에만 나오고 나중에 다시 ?를 볼 때는 이 안내는 나오지 않도록",
+//    "게임안내를 종료한 후에 화면을 반투명한 검은색 처리를 하고 물음표 버튼만 빛나게 … 화살표가 물음표를 가르키면서")
 // 움짤은 gif 파일이 아니라 캔버스에 매 프레임 그린다. 썰매 그림은 게임과 같은 drawSled를 쓴다
 import { useRef, useState } from 'react'
 import { drawSled, COLORS } from './drawSheet.js'
@@ -312,9 +314,8 @@ function Art({ kind, animals }) {
 
 // 게임 방법 카드
 //   animals: [내 동물, 상대 동물] (움짤 속 썰매에 태운다)
-//   first: 처음 저절로 열렸으면 true → "? 버튼으로 다시 볼 수 있어요" 안내를 보여 준다
 //   lastLabel: 마지막 장 오른쪽 버튼 글씨 (시작 화면 '시작', 게임 중 '계속하기')
-export default function Tutorial({ animals, first = false, lastLabel = '시작', onClose }) {
+export default function Tutorial({ animals, lastLabel = '시작', onClose }) {
   const [i, setI] = useState(0)
   const page = PAGES[i]
   const last = i === PAGES.length - 1
@@ -347,11 +348,6 @@ export default function Tutorial({ animals, first = false, lastLabel = '시작',
             ))}
           </ul>
         )}
-        {first && (
-          <p className="tut-first">
-            <b className="tut-q">?</b> 왼쪽 위 ? 버튼으로 언제든 다시 볼 수 있어요
-          </p>
-        )}
         <div className="tut-dots" aria-hidden="true">
           {PAGES.map((_, k) => (
             <i key={k} className={k === i ? 'is-on' : ''} />
@@ -374,30 +370,61 @@ export default function Tutorial({ animals, first = false, lastLabel = '시작',
 //   autoOpen: true면 처음 들어온 사람에게 저절로 연다 (시작 화면에서만 쓴다)
 export function HelpButton({ animals, autoOpen = false, lastLabel }) {
   // 처음이면 열린 채로 시작하고, 저절로 열린 것인지(first)도 기억한다
-  const [first] = useState(() => autoOpen && shouldAutoOpen())
+  const [first, setFirst] = useState(() => autoOpen && shouldAutoOpen())
   const [open, setOpen] = useState(first)
-  const [showFirst, setShowFirst] = useState(first)
+  const [coach, setCoach] = useState(false) // ? 버튼 알려 주기 (어두운 화면 + 화살표)
   function close() {
     markSeen() // 한 번 보면(닫으면) 다음부터는 저절로 열리지 않는다
     setOpen(false)
-    setShowFirst(false) // 다음에 ?로 열 때는 첫 안내를 보여 주지 않는다
+    if (first) setCoach(true) // 처음 저절로 열린 안내를 닫았을 때만 ? 버튼을 알려 준다
+    setFirst(false)
   }
   return (
     <>
       <button
         type="button"
-        className="help-btn"
+        className={`help-btn${coach ? ' is-lit' : ''}`}
         aria-label="게임 방법"
         title="게임 방법"
         onPointerDown={(e) => e.stopPropagation()} // 게임 화면에서 눌러도 얼음판 탭으로 치지 않게
         onClick={() => {
           playSfx('tap')
+          setCoach(false)
           setOpen(true)
         }}
       >
         ?
       </button>
-      {open && <Tutorial animals={animals} first={showFirst} lastLabel={lastLabel} onClose={close} />}
+      {coach && <HelpCoach onClose={() => setCoach(false)} />}
+      {open && <Tutorial animals={animals} lastLabel={lastLabel} onClose={close} />}
     </>
+  )
+}
+
+// ? 버튼 알려 주기: 화면을 반투명한 검은색으로 덮고(? 버튼만 위로 올라와 빛난다),
+// 위아래로 살짝씩 움직이는 화살표가 ?를 가리키며 안내 글을 보여 준다. 화면 아무 데나 누르면 닫힌다
+function HelpCoach({ onClose }) {
+  return (
+    <div
+      className="help-coach"
+      role="dialog"
+      aria-label="게임 방법 다시 보기 안내"
+      onPointerDown={(e) => {
+        e.stopPropagation() // 뒤의 화면이 탭으로 받지 않게
+        playSfx('tap')
+        onClose()
+      }}
+    >
+      <svg className="help-coach__arrow" viewBox="-1 -1 12 13" aria-hidden="true">
+        {/* 위를 가리키는 화살표 (크림색 + 남보라 테두리) */}
+        <polygon points="5,0 10,5 7,5 7,11 3,11 3,5 0,5" fill="#fff3d6" stroke="#3f3392" strokeWidth="1.2" strokeLinejoin="round" />
+      </svg>
+      <p className="help-coach__text">
+        왼쪽 위 <b>?</b> 버튼으로
+        <br />
+        언제든 게임 방법을 다시 볼 수 있어요
+      </p>
+      <p className="help-coach__tip">화면을 누르면 닫혀요</p>
+    </div>
   )
 }
