@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react'
 import { createMatch, throwSled, finishThrow, nextRound } from '../rules/match.js'
 import { step, isSettled } from '../rules/physics.js'
-import { DT } from '../rules/sheet.js'
+import { DT, SHEET, START } from '../rules/sheet.js'
 import { chooseShot } from '../rules/bot.js'
 import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
@@ -200,12 +200,31 @@ export function ScoreBoard({ match, names }) {
 
 // 휴대폰: 점수판이 폰 카메라에 가려서, 라운드는 썰매가 떨어지는 얼음 길 맨 위에, 남은 썰매는 얼음 길 양옆에 보여 준다
 // (사용자 피드백 2026-12-18: "말 사라지는 부분에 몇 라운드인지 뜨는 게 나을지도 & 라인 양옆 빈 공간에 남은 말 보여주기")
-// 왼쪽 = 나(자리 0), 오른쪽 = 상대(자리 1). PC는 점수판이 크게 보이니 그대로 둔다
+// PC: 라운드는 점수판에 그대로, 남은 썰매만 얼음 길 바로 양옆 출발 썰매(캐릭터) 옆에 세로로 보여 준다
+// (사용자 피드백 2026-12-18: "PC도 남은 말은 사이드로, 캐릭터 옆으로")
+// 왼쪽 = 나(자리 0), 오른쪽 = 상대(자리 1)
 export function LaneInfo({ match, L, animals }) {
-  if (L.kind !== 'mobile') return null
+  const laneRight = L.lane.left + L.lane.width
+  const faces = (p, size) =>
+    Array.from({ length: match.left[p] }, (_, i) => <AnimalFace key={i} animal={animals[p]} size={size} />)
+  if (L.kind === 'pc') {
+    // 출발 썰매 높이(START.y)에 맞춰, 얼음 길 울타리 바로 바깥에 붙인다
+    const unit = L.lane.width / SHEET.width
+    const top = L.lane.top + (START.y + 8) * unit // 아래 끝을 출발 썰매 바닥 높이에 맞춘다
+    const gap = 24 // 울타리와 떨어진 거리
+    return [0, 1].map((p) => (
+      <div
+        key={p}
+        className={`lane-left pc-side ${p === 0 ? 'to-left' : 'to-right'}`}
+        style={{ left: p === 0 ? L.lane.left - gap : laneRight + gap, top }}
+        aria-label={`남은 썰매 ${match.left[p]}개`}
+      >
+        {faces(p, 40)}
+      </div>
+    ))
+  }
   const roundLabel = match.shootout ? '승부차기' : `${Math.min(match.round, 3)} 라운드`
   const boxW = L.ox * 2 + L.bg.w * L.s // 화면 너비
-  const laneRight = L.lane.left + L.lane.width
   const bottom = L.lane.top + L.lane.height
   // 양옆 빈 곳의 가운데 (화면 안에 보이는 부분 기준)
   const centers = [L.lane.left / 2, (laneRight + boxW) / 2]
@@ -217,9 +236,7 @@ export function LaneInfo({ match, L, animals }) {
       {[0, 1].map((p) => (
         <div key={p} className="lane-left" style={{ left: centers[p], top: bottom }} aria-label={`남은 썰매 ${match.left[p]}개`}>
           {/* 남은 썰매 수만큼 그 사람 동물 얼굴 (사용자 피드백 2026-12-18: 네모 대신 캐릭터로) */}
-          {Array.from({ length: match.left[p] }, (_, i) => (
-            <AnimalFace key={i} animal={animals[p]} size={32} />
-          ))}
+          {faces(p, 32)}
         </div>
       ))}
     </>

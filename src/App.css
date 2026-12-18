@@ -517,6 +517,12 @@ body {
   pointer-events: none;
 }
 .lane-left:empty { display: none; }
+/* PC: 얼음 길 울타리 바로 바깥, 출발 썰매 옆 (왼쪽 칸은 오른쪽 끝을, 오른쪽 칸은 왼쪽 끝을 울타리에 맞춘다) */
+.lane-left.pc-side.to-left { transform: translate(-100%, -100%); }
+.lane-left.pc-side.to-right { transform: translate(0, -100%); }
+.lane-left.pc-side { padding: 6px 5px; border-radius: 12px; }
+/* PC는 남은 썰매를 얼음 길 옆에서 보여 주므로 점수판의 ●는 숨긴다 */
+.game.pc .scoreboard .left { display: none; }
 
 /* 설정 창: 효과음 크기 슬라이더 (남보라 채움 + 크림색 손잡이) */
 .set-slider {
