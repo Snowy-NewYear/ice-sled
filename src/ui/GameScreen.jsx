@@ -13,6 +13,7 @@ import { drawSheet, COLORS } from './drawSheet.js'
 import { AnimalFace, Medal, Sparkle, roundName } from './Badges.jsx'
 import PondSheet from './PondSheet.jsx'
 import SettingsButton from './SettingsPanel.jsx'
+import { HelpButton } from './Tutorial.jsx'
 import { playSfx } from './sound.js'
 import { sfxEvents } from './sfxEvents.js'
 import { newlyFallen, fallingFrames, pruneFalling } from './falling.js'
@@ -157,6 +158,7 @@ export default function GameScreen({ mode, names, animals, onEnd, onHome }) {
   const hint = hintText(match, names, stageView, mode) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
+      <HelpButton animals={animals} lastLabel="계속하기" />
       <SettingsButton onLobby={onHome} />
       <ScoreBoard match={match} names={names} />
       {match.phase === 'roundOver' && <RoundBanner match={match} names={names} animals={animals} />}

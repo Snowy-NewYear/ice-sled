@@ -12,6 +12,7 @@ import { swingAngle, swingPower } from './swing.js'
 import { drawSheet } from './drawSheet.js'
 import PondSheet from './PondSheet.jsx'
 import SettingsButton from './SettingsPanel.jsx'
+import { HelpButton } from './Tutorial.jsx'
 import { playSfx } from './sound.js'
 import { sfxEvents } from './sfxEvents.js'
 import { newlyFallen, fallingFrames, pruneFalling } from './falling.js'
@@ -193,6 +194,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
+      <HelpButton animals={animals} lastLabel="계속하기" />
       <SettingsButton onLobby={handleLeave} />
       <ScoreBoard match={match} names={names} />
       {seconds !== null && (
