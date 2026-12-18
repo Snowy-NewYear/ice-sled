@@ -4,7 +4,8 @@ import { useRef, useState, useLayoutEffect } from 'react'
 import { pondLayout } from './pond.js'
 import { LANE } from './drawSheet.js'
 
-export default function PondSheet({ canvasRef, hint, onPointerDown, children }) {
+// overlay: 얼음판 자리(L)에 맞춰 얹을 것을 그리는 함수 (휴대폰의 라운드·남은 썰매 표시)
+export default function PondSheet({ canvasRef, hint, onPointerDown, overlay, children }) {
   const boxRef = useRef(null)
   const [box, setBox] = useState(null) // 화면 크기 (창 크기가 바뀌면 다시 잰다)
   useLayoutEffect(() => {
@@ -16,12 +17,12 @@ export default function PondSheet({ canvasRef, hint, onPointerDown, children }) 
     return () => ro.disconnect()
   }, [])
   const L = box && pondLayout(box)
-  // 안내 띠: 폰은 얼음판 바로 아래, PC는 얼음 길이 화면 끝까지 닿아서 길 오른쪽 아래 연못 위에
+  // 안내 띠: 폰은 얼음판 바로 아래, PC는 얼음 길이 화면 끝까지 닿아서 길 오른쪽 연못 위, 출발 썰매 높이에
   const hintStyle = !L
     ? undefined
     : L.kind === 'mobile'
       ? { top: L.lane.top + L.lane.height + 8 * L.s, bottom: 'auto' }
-      : { left: L.lane.left + L.lane.width + 40 * L.s, right: 'auto', margin: 0, bottom: 24 * L.s }
+      : { left: L.lane.left + L.lane.width + 28 * L.s, right: 'auto', margin: 0, bottom: 110 * L.s }
   return (
     <div
       ref={boxRef}
@@ -54,6 +55,7 @@ export default function PondSheet({ canvasRef, hint, onPointerDown, children }) 
           style={{ left: L.lane.left, top: L.lane.top, width: L.lane.width, height: L.lane.height }}
         />
       )}
+      {L && overlay?.(L)}
       {children}
       {hint && <p className="hint" style={hintStyle}>{hint}</p>}
     </div>

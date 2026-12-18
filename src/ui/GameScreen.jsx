@@ -29,7 +29,8 @@ function nextTime(base, period, min) {
   return t
 }
 
-export default function GameScreen({ mode, names, animals, onEnd }) {
+// onHome: 설정의 [로비로 돌아가기] (시작 화면으로)
+export default function GameScreen({ mode, names, animals, onEnd, onHome }) {
   // 경기 상태 (점수판·안내 글을 다시 그릴 때 쓴다)
   const [match, setMatch] = useState(() => createMatch())
   // 매 프레임 바뀌는 값은 화면을 다시 그리지 않도록 ref에 둔다
@@ -154,8 +155,8 @@ export default function GameScreen({ mode, names, animals, onEnd }) {
 
   const hint = hintText(match, names, stageView, mode) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
-    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap}>
-      <SettingsButton />
+    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} />}>
+      <SettingsButton onLobby={onHome} />
       <ScoreBoard match={match} names={names} />
       {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
     </PondSheet>
@@ -188,6 +189,33 @@ export function ScoreBoard({ match, names }) {
       ))}
       <div className="round">{roundLabel}</div>
     </header>
+  )
+}
+
+// 휴대폰: 점수판이 폰 카메라에 가려서, 라운드는 썰매가 떨어지는 얼음 길 맨 위에, 남은 썰매는 얼음 길 양옆에 보여 준다
+// (사용자 피드백 2026-12-18: "말 사라지는 부분에 몇 라운드인지 뜨는 게 나을지도 & 라인 양옆 빈 공간에 남은 말 보여주기")
+// 왼쪽 = 나(자리 0), 오른쪽 = 상대(자리 1). PC는 점수판이 크게 보이니 그대로 둔다
+export function LaneInfo({ match, L }) {
+  if (L.kind !== 'mobile') return null
+  const roundLabel = match.shootout ? '승부차기' : `${Math.min(match.round, 3)} 라운드`
+  const boxW = L.ox * 2 + L.bg.w * L.s // 화면 너비
+  const laneRight = L.lane.left + L.lane.width
+  const bottom = L.lane.top + L.lane.height
+  // 양옆 빈 곳의 가운데 (화면 안에 보이는 부분 기준)
+  const centers = [L.lane.left / 2, (laneRight + boxW) / 2]
+  return (
+    <>
+      <div className="lane-round" style={{ left: L.lane.left + L.lane.width / 2, top: L.lane.top + 4 * L.s }}>
+        {roundLabel}
+      </div>
+      {[0, 1].map((p) => (
+        <div key={p} className="lane-left" style={{ left: centers[p], top: bottom }} aria-label={`남은 썰매 ${match.left[p]}개`}>
+          {Array.from({ length: match.left[p] }, (_, i) => (
+            <i key={i} style={{ background: COLORS[p].body, borderColor: COLORS[p].dark }} />
+          ))}
+        </div>
+      ))}
+    </>
   )
 }
 

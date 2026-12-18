@@ -24,16 +24,46 @@ export async function freshToken(sb) {
   }
 }
 
-// 내 로그인 표 (로그인 설정이 없거나 로그인하지 않았으면 null)
-export async function getToken() {
+// 로그인 도구 (로그인 설정이 없거나 불러오지 못하면 null)
+async function loginClient() {
   if (!isAuthConfigured(env)) return null
   try {
     if (!client) {
       const { createClient } = await import('@supabase/supabase-js')
       client ??= createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY)
     }
+    return client
   } catch {
     return null // 로그인 도구를 못 불러왔다 (손님으로 한다)
   }
-  return freshToken(client)
+}
+
+// 내 로그인 표 (로그인 설정이 없거나 로그인하지 않았으면 null)
+export async function getToken() {
+  const sb = await loginClient()
+  return sb ? freshToken(sb) : null
+}
+
+// 로그인 기능이 켜져 있는지 (꺼져 있으면 시작 화면에 승률 안내를 아예 보여 주지 않는다)
+export const loginEnabled = () => isAuthConfigured(env)
+
+// 썰매 승률 표(sv_winrate 'pond')의 줄들 중 내 줄 → { wins, plays }. 내 줄이 없으면(아직 안 해 봄) 0판
+export function pickMine(rows) {
+  const me = (rows ?? []).find((r) => r.me)
+  return me ? { wins: me.wins, plays: me.plays } : { wins: 0, plays: 0 }
+}
+
+// 내 썰매 승률 (시작 화면에 보여 준다). 로그인하지 않았으면 null, 읽다가 실패하면 undefined
+// 마을 게시판과 같은 창구(sv_winrate)를 쓴다: 전적 표는 직접 못 읽고, 이 함수가 내 줄인지(me)만 알려 준다
+// (사용자 피드백 2026-12-18: "얘도 로비화면에 승률 떠야 함")
+export async function myRecord() {
+  const sb = await loginClient()
+  if (!sb || !(await freshToken(sb))) return null
+  try {
+    const { data, error } = await sb.rpc('sv_winrate', { p_game: 'pond' })
+    if (error) return undefined
+    return pickMine(data)
+  } catch {
+    return undefined
+  }
 }

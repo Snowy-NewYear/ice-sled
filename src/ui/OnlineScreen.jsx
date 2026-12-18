@@ -45,7 +45,7 @@ export default function OnlineScreen({ onHome, computer = false }) {
     result.names = [myName(), result.names[1]] // 내 이름은 늘 이 폰의 이름으로
     // 컴퓨터와 하기는 [다시 하기]로 바로 새 게임
     const again = computer ? () => send('game:computer') : undefined
-    return <ResultScreen match={result} names={result.names} onAgain={again} onHome={onHome} />
+    return <ResultScreen match={result} names={result.names} animal={myAnimal()} onAgain={again} onHome={onHome} />
   }
 
   // 서버에 아직 연결되지 않았다
@@ -68,7 +68,10 @@ export default function OnlineScreen({ onHome, computer = false }) {
       <div className="menu">
         <h1 className="title title-small">방 코드</h1>
         <div className="card room-card">
-          <div className="room-code">{room.code}</div>
+          <div className="room-code-row">
+            <div className="room-code">{room.code}</div>
+            <CopyButton code={room.code} />
+          </div>
           <div className="room-tip">친구에게 이 코드를 알려 주세요</div>
         </div>
         <p className="menu-text">친구를 기다리는 중…</p>
@@ -89,6 +92,38 @@ export default function OnlineScreen({ onHome, computer = false }) {
 
   // 입구: 방 만들기 / 친구 방에 들어가기
   return <Entrance roomError={roomError} send={send} onBack={onHome} />
+}
+
+// 방 코드 복사 버튼: 누르면 코드를 복사하고 잠깐 체크 표시(✓)로 바뀐다 (윷놀이 초대코드 복사와 같은 방식)
+// (사용자 피드백 2026-12-18: "친구코드 복사 가능하게 버튼 만들기 (LIKE 윷놀이)")
+function CopyButton({ code }) {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+  const copy = () => {
+    navigator.clipboard
+      ?.writeText(code)
+      .then(() => setCopied(true))
+      .catch(() => {}) // 복사를 막아 둔 브라우저면 아무 일도 없다 (코드는 화면에 보인다)
+  }
+  return (
+    <button type="button" className={`copy-btn${copied ? ' is-done' : ''}`} aria-label={copied ? '복사했어요' : '방 코드 복사'} onClick={copy}>
+      {copied ? (
+        // 체크 표시 (도트)
+        <svg viewBox="0 0 11 11" width="22" height="22" shapeRendering="crispEdges" aria-hidden="true">
+          <path d="M9 2h2v2h-1v1h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-2h2v1h1v1h1v-1h1v-1h1v-1h1z" />
+        </svg>
+      ) : (
+        // 겹친 네모 두 개 (도트)
+        <svg viewBox="0 0 11 11" width="22" height="22" shapeRendering="crispEdges" aria-hidden="true">
+          <path d="M3 0h8v8h-2v-1h1v-6h-6v1h-1z M0 3h8v8h-8z M1 4v6h6v-6z" fillRule="evenodd" />
+        </svg>
+      )}
+    </button>
+  )
 }
 
 // 친구와 하기 화면 (입구)

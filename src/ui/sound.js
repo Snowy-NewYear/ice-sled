@@ -77,7 +77,7 @@ function tone({ type = 'sine', from, to = from, at = 0, dur, vol = 1 }) {
   osc.frequency.setValueAtTime(from, t0)
   osc.frequency.exponentialRampToValueAtTime(to, t0 + dur)
   gain.gain.setValueAtTime(0.0001, t0)
-  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * vol, t0 + 0.01)
+  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * settings.sfx * vol, t0 + 0.01)
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
   osc.connect(gain).connect(ac.destination)
   osc.start(t0)
@@ -94,7 +94,7 @@ function glide({ from, to, dur, vol = 1 }) {
   osc.frequency.setValueAtTime(from, t0)
   osc.frequency.setTargetAtTime(to, t0, dur / 3) // 처음엔 빨리, 나중엔 천천히 내려간다
   gain.gain.setValueAtTime(0.0001, t0)
-  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * vol, t0 + 0.08)
+  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * settings.sfx * vol, t0 + 0.08)
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
   osc.connect(gain).connect(ac.destination)
   osc.start(t0)
@@ -117,7 +117,7 @@ function swish({ dur, from, to, vol = 1 }) {
   filter.frequency.exponentialRampToValueAtTime(to, t0 + dur)
   const gain = ac.createGain()
   gain.gain.setValueAtTime(0.0001, t0)
-  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * vol, t0 + 0.15)
+  gain.gain.exponentialRampToValueAtTime(SFX_VOLUME * settings.sfx * vol, t0 + 0.15)
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
   src.connect(filter).connect(gain).connect(ac.destination)
   src.start(t0)
@@ -147,9 +147,9 @@ const SOUNDS = {
   tap: () => tone({ type: 'sine', from: 900, to: 700, dur: 0.05, vol: 0.35 }),
 }
 
-// 효과음 내기 (설정에서 꺼 두었거나 아직 화면을 누르지 않았으면 조용히 넘어간다)
+// 효과음 내기 (설정에서 크기를 0으로 했거나 아직 화면을 누르지 않았으면 조용히 넘어간다)
 export function playSfx(name) {
-  if (!settings.sfx || !unlocked) return
+  if (!(settings.sfx > 0) || !unlocked) return
   try {
     if (!audioContext()) return
     SOUNDS[name]?.()

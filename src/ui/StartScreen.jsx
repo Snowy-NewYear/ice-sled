@@ -1,13 +1,14 @@
 // 시작 화면: 연못 배경 + 제목 로고 + 과녁 + 내 동물이 탄 썰매 + "친구와 하기" / "컴퓨터와 하기"
 // 오른쪽 위 톱니바퀴: 효과음·배경음 설정, 마을로 돌아가기 (SettingsPanel.jsx)
 // 배경은 세로 화면이면 start-mobile, 가로 화면이면 start-pc 그림 (App.css의 .start)
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SettingsButton from './SettingsPanel.jsx'
 import { playSfx } from './sound.js'
 import { drawSled } from './drawSheet.js'
+import { loginEnabled, myRecord } from '../net/auth.js'
 
 // 배경 그림 주소: 페이지 주소 기준이라 배포 주소(…/ice-sled/)에서도 맞다
-const BG_STYLE = { '--bg-mobile': 'url(art/start-mobile.webp)', '--bg-pc': 'url(art/start-pc.webp)' }
+export const BG_STYLE = { '--bg-mobile': 'url(art/start-mobile.webp)', '--bg-pc': 'url(art/start-pc.webp)' }
 
 export default function StartScreen({ animal, onStart }) {
   return (
@@ -17,6 +18,7 @@ export default function StartScreen({ animal, onStart }) {
       <TargetPicture />
       <SledPicture animal={animal} />
       <p className="start-text">과녁 중심에 더 가까우면 승리!</p>
+      <MyRecord />
       <button className="btn btn-start" onClick={() => { playSfx('tap'); onStart('friend') }}>
         <FriendsIcon /> 친구와 하기
       </button>
@@ -25,6 +27,25 @@ export default function StartScreen({ animal, onStart }) {
       </button>
     </div>
   )
+}
+
+// 내 승률 한 줄: "내 승률 67% · 2승 1패" (로그인한 사람만. 손님은 로그인하면 기록된다고 알려 준다)
+// 로그인 기능이 꺼져 있거나 읽다가 실패하면 아무것도 보여 주지 않는다
+function MyRecord() {
+  const [record, setRecord] = useState(undefined) // undefined: 아직 모름/실패, null: 손님, { wins, plays }
+  useEffect(() => {
+    let alive = true
+    myRecord().then((r) => alive && setRecord(r))
+    return () => {
+      alive = false
+    }
+  }, [])
+  if (!loginEnabled() || record === undefined) return null
+  let text
+  if (record === null) text = '로그인하면 승률이 기록돼요'
+  else if (record.plays === 0) text = '내 승률 · 아직 기록이 없어요'
+  else text = `내 승률 ${Math.round((record.wins / record.plays) * 100)}% · ${record.wins}승 ${record.plays - record.wins}패`
+  return <p className="start-record">{text}</p>
 }
 
 // 얼음 위 과녁 (위에서 비스듬히 본 납작한 원): 픽셀 하나하나 칠해서 픽셀아트처럼
@@ -66,7 +87,7 @@ function TargetPicture() {
 }
 
 // 내 동물이 썰매에 탄 그림 + 얼음에 난 썰매 자국과 튀는 눈 (동물 그림을 다 불러올 때까지 잠깐 다시 그린다)
-function SledPicture({ animal }) {
+export function SledPicture({ animal }) {
   const ref = useRef(null)
   useEffect(() => {
     let tries = 0

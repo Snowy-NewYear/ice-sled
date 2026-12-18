@@ -235,7 +235,7 @@ body {
 /* 카드 안의 작은 버튼 */
 .btn-small { width: 180px; min-height: 44px; font-size: 18px; }
 /* 기다리는 화면: 방 코드 카드 */
-.room-card { width: 230px; padding: 14px; box-sizing: border-box; text-align: center; }
+.room-card { width: 290px; padding: 14px; box-sizing: border-box; text-align: center; }
 .room-code {
   font-family: var(--font-title);
   font-size: 46px;
@@ -288,6 +288,15 @@ body {
 /* 설명 글: 손글씨, 남색 */
 .start-text { margin: 4px 0 12px; color: #2c2a5e; font-family: var(--font-hand); font-size: 24px; -webkit-text-stroke: 0.5px currentColor; text-align: center; }
 /* 크림색 버튼 + 진한 갈색 글씨·테두리 + 아래 갈색 그림자 (크기는 연날리기 게임 버튼과 같게: 높이 46, 글씨 16) */
+.start-record {
+  margin: -8px 0 6px;
+  padding: 3px 14px 4px;
+  border-radius: 999px;
+  background: rgba(63, 51, 146, 0.75);
+  color: var(--cream);
+  font-weight: 700;
+  font-size: 15px;
+}
 .btn-start {
   display: flex;
   align-items: center;
@@ -388,3 +397,142 @@ body {
 .v-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tan-dark); }
 .v-btn--main { background: #f6c94c; border-color: #c9962a; box-shadow: 0 3px 0 #9a6f1c; }
 .v-btn--main:active { box-shadow: 0 1px 0 #9a6f1c; }
+
+/* 방 코드 + 복사 버튼 한 줄 */
+.room-code-row { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.copy-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--tan);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--purple-dark);
+  box-shadow: 0 3px 0 var(--tan);
+  cursor: pointer;
+}
+.copy-btn svg { fill: currentColor; }
+.copy-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tan); }
+.copy-btn.is-done { color: #3f8f4a; border-color: #8cc58f; box-shadow: 0 3px 0 #8cc58f; } /* 복사했으면 초록 체크 */
+
+/* ── PC(가로로 넓은 화면): 설정 버튼·점수판·안내 글을 크게 ──
+   (사용자 피드백 2026-12-18: "로비화면 설정 버튼 크기 키우기", "말 상황·몇 판 이겼는지 UI 크기 키우기",
+    "컴퓨터가 하고 있는지 / 화살표를 보고 탭! 같은 문구 위치 변경 및 크기 키우기") */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+  .gear-btn { top: 16px; right: 20px; width: 60px; height: 60px; border-radius: 16px; border-width: 3px; box-shadow: 0 4px 0 #221a48; }
+  .gear-btn svg { width: 34px; height: 34px; }
+  .leave-btn { top: 92px; right: 20px; min-height: 42px; padding: 4px 18px 6px; font-size: 19px; }
+  .game.pc .scoreboard { top: 10px; width: min(860px, 58%); max-width: none; gap: 12px; padding: 8px 20px; }
+  .game.pc .scoreboard .player { font-size: 21px; gap: 8px; }
+  .game.pc .scoreboard .round { font-size: 26px; }
+  .game.pc .scoreboard .dot { width: 18px; height: 18px; }
+  .game.pc .scoreboard .wins { font-size: 22px; }
+  .game.pc .scoreboard .left { font-size: 16px; letter-spacing: 3px; }
+  .game.pc .hint { font-size: 26px; padding: 8px 24px 10px; text-shadow: 0 3px 0 var(--purple-dark); }
+  .game.pc .timer-wrap { top: 84px; }
+  .game.pc .timer { font-size: 28px; padding: 4px 18px; }
+}
+
+/* 휴대폰: 라운드는 얼음 길 맨 위(썰매가 떨어지는 곳), 남은 썰매는 얼음 길 양옆 (GameScreen의 LaneInfo) */
+.game:not(.pc) .scoreboard .round,
+.game:not(.pc) .scoreboard .left { display: none; }
+.game:not(.pc) .scoreboard { grid-template-columns: 1fr 1fr; }
+.game:not(.pc) .scoreboard .player:nth-child(2) { grid-column: 2; }
+.lane-round {
+  position: absolute;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 3px 14px 4px;
+  border-radius: 999px;
+  background: rgba(63, 51, 146, 0.78);
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--purple-dark);
+  font-family: var(--font-title);
+  font-size: 17px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lane-left {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 7px;
+  border-radius: 10px;
+  background: rgba(255, 246, 230, 0.75);
+  pointer-events: none;
+}
+.lane-left i { display: block; width: 18px; height: 22px; border: 3px solid; border-radius: 4px; box-sizing: border-box; }
+.lane-left:empty { display: none; }
+
+/* 설정 창: 효과음 크기 슬라이더 (남보라 채움 + 크림색 손잡이) */
+.set-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 150px;
+  height: 12px;
+  margin: 10px 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--purple) var(--fill), #d9cfbf var(--fill));
+  outline: none;
+  cursor: pointer;
+}
+.set-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--purple-dark);
+  border-radius: 50%;
+  background: #fffaf0;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+.set-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--purple-dark);
+  border-radius: 50%;
+  background: #fffaf0;
+}
+
+/* ── 결과 화면: 연못 배경 + 크림색 카드 (ResultScreen) ── */
+.result-card {
+  width: min(320px, 88vw);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 12px;
+  margin-top: 22px;
+  margin-bottom: 6px;
+}
+/* 카드 위에 걸친 띠: 승리는 남보라, 패배는 회보라, 무승부는 황토 */
+.result-title {
+  margin-top: -24px;
+  padding: 8px 26px 10px;
+  clip-path: var(--px);
+  background: linear-gradient(180deg, var(--purple-light) 0%, var(--purple) 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--purple-dark);
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--purple-dark);
+  font-family: var(--font-title);
+  font-size: 30px;
+  white-space: nowrap;
+}
+.result-title.lose { background: linear-gradient(180deg, #9a93b8 0%, #77709a 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 #4f4970; }
+.result-title.draw { background: linear-gradient(180deg, #e8c27a 0%, var(--tan-dark) 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 #8a5a2b; text-shadow: 0 2px 0 #8a5a2b; }
+.result-sparkle { display: inline-block; margin: 0 8px; color: #ffd477; font-size: 20px; vertical-align: 4px; animation: result-twinkle 1.2s ease-in-out infinite alternate; }
+@keyframes result-twinkle { from { opacity: 0.4; transform: scale(0.8); } to { opacity: 1; transform: scale(1.15); } }
+.result .start-sled { margin: 2px 0 -10px; }
+/* 승수 한 줄: [색 나] 2 : 1 [상대 색] */
+.result-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; }
+.result-score b { font-family: var(--font-title); font-weight: 400; font-size: 30px; color: var(--purple-dark); }
+.result-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.result-name:first-child { justify-content: flex-end; }
+.result-name i, .round-who i { display: inline-block; flex: none; width: 12px; height: 12px; border: 2px solid; border-radius: 3px; }
+.result .rounds { width: 100%; margin: 0; padding: 4px 4px 0; }
+.round-who { display: flex; align-items: center; gap: 6px; font-weight: 700; }

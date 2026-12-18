@@ -38,18 +38,26 @@ describe('소리 설정 저장', () => {
     return { getItem: (k) => data[k] ?? null, setItem: (k, v) => (data[k] = v) }
   }
 
-  it('처음에는 효과음·배경음 모두 켜짐', () => {
-    expect(loadSettings(memory())).toEqual({ sfx: true, bgm: true })
+  it('처음에는 효과음 크기 최대, 배경음 켜짐', () => {
+    expect(loadSettings(memory())).toEqual({ sfx: 1, bgm: true })
   })
 
-  it('끈 것은 다음에 열어도 꺼져 있다', () => {
+  it('바꾼 효과음 크기와 끈 배경음은 다음에 열어도 그대로', () => {
     const st = memory()
-    saveSettings({ sfx: false, bgm: true }, st)
-    expect(loadSettings(st)).toEqual({ sfx: false, bgm: true })
+    saveSettings({ sfx: 0.4, bgm: false }, st)
+    expect(loadSettings(st)).toEqual({ sfx: 0.4, bgm: false })
+  })
+
+  it('예전 켜기/끄기로 저장한 효과음은 켜짐 1, 꺼짐 0', () => {
+    const st = memory()
+    st.setItem('sled.settings', JSON.stringify({ sfx: false, bgm: true }))
+    expect(loadSettings(st).sfx).toBe(0)
+    st.setItem('sled.settings', JSON.stringify({ sfx: true, bgm: true }))
+    expect(loadSettings(st).sfx).toBe(1)
   })
 
   it('저장소를 못 쓰면 모두 켜짐', () => {
-    expect(loadSettings({ getItem: () => { throw new Error('막힘') } })).toEqual({ sfx: true, bgm: true })
+    expect(loadSettings({ getItem: () => { throw new Error('막힘') } })).toEqual({ sfx: 1, bgm: true })
   })
 })
 

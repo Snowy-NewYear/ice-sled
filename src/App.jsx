@@ -61,6 +61,7 @@ export default function App() {
           mode="computer"
           names={names}
           animals={animals}
+          onHome={() => setScreen('start')}
           onEnd={(m) => {
             setResult(m)
             setScreen('result')
@@ -68,7 +69,7 @@ export default function App() {
         />
       )}
       {screen === 'result' && (
-        <ResultScreen match={result} names={names} onAgain={startComputer} onHome={() => setScreen('start')} />
+        <ResultScreen match={result} names={names} animal={mine} onAgain={startComputer} onHome={() => setScreen('start')} />
       )}
     </main>
   )

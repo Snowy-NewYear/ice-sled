@@ -17,7 +17,7 @@ import { newlyFallen, fallingFrames, pruneFalling } from './falling.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 import { mySide } from '../net/perspective.js'
 import { myName, iGa } from '../net/nickname.js'
-import { ScoreBoard, RoundBanner } from './GameScreen.jsx'
+import { ScoreBoard, RoundBanner, LaneInfo } from './GameScreen.jsx'
 
 // 내가 직접 조준할 차례인지 (컴퓨터가 대신 두는 중이면 아니다)
 const isMyAim = (v) => v.match.phase === 'aim' && v.match.current === 0 && !v.standIn && v.stage !== null
@@ -191,8 +191,8 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   const match = view.match
   const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
-    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap}>
-      <SettingsButton />
+    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} />}>
+      <SettingsButton onLobby={handleLeave} />
       <ScoreBoard match={match} names={names} />
       {seconds !== null && (
         <div className="timer-wrap">
