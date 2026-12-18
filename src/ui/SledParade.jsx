@@ -3,7 +3,7 @@
 // 글씨·버튼 뒤에 깔리고, 누르는 것은 막지 않는다 (pointer-events: none)
 import { useEffect, useRef } from 'react'
 import { ANIMALS } from '../net/character.js'
-import { FACES, SLED_H, SLED_W, makeSled, nextGap, sledAt } from './parade.js'
+import { FACES, SLED_H, SLED_W, nextGap, pickSled, sledAt } from './parade.js'
 
 // 그림 불러오기 (페이지 주소 기준)
 function load(src) {
@@ -79,9 +79,13 @@ export default function SledParade({ first }) {
       if (!still && ready(animals) && ready(sleds) && w > 0) {
         wait -= dt
         if (wait <= 0) {
-          list.push(makeSled(w, h, Math.random, firstDone ? null : first))
-          firstDone = true
-          wait = nextGap()
+          // 지금 지나가는 썰매와 길이 겹치지 않는 썰매만 내보낸다. 마땅한 길이 없으면 0.3초 뒤에 다시 본다
+          const s = pickSled(w, h, list, Math.random, firstDone ? null : first)
+          if (s) {
+            list.push(s)
+            firstDone = true
+            wait = nextGap()
+          } else wait = 0.3
         }
         for (const s of list) s.age += dt
         list = list.filter((s) => !sledAt(s).done)

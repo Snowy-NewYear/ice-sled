@@ -43,3 +43,30 @@ export function sledAt(s) {
 export function nextGap(random = Math.random) {
   return 0.7 + random() * 0.6
 }
+
+// ── 썰매끼리 부딪히지 않게 (사용자 피드백 2026-12-18: "위에서 오는 애랑 옆으로 가는 애가 겹쳐 보임") ──
+// 썰매+동물 그림이 차지하는 칸: 가운데 기준 가로 34칸, 세로 38칸 (동물 머리 ~ 썰매 바닥)
+const BOX_W = SLED_W
+const BOX_H = 38
+const STEP = 0.05 // 미래를 0.05초 간격으로 미리 따져 본다
+
+// 두 썰매가 앞으로 지나가는 동안 한 번이라도 그림이 겹치는가 (pad: 이만큼 떨어져 있어도 겹친 것으로 친다)
+export function crashes(a, b, pad = 6) {
+  const left = Math.min(a.duration - a.age, b.duration - b.age) // 둘 다 화면에 있는 동안만
+  for (let t = 0; t <= left; t += STEP) {
+    const p = sledAt({ ...a, age: a.age + t })
+    const q = sledAt({ ...b, age: b.age + t })
+    if (Math.abs(p.x - q.x) < BOX_W + pad && Math.abs(p.y - q.y) < BOX_H + pad) return true
+  }
+  return false
+}
+
+// 지금 지나가는 썰매들(list)과 부딪히지 않는 새 썰매를 고른다.
+// 몇 번 다시 뽑아도 모두 부딪히면 null (이번에는 내보내지 않고 잠깐 기다린다)
+export function pickSled(w, h, list, random = Math.random, animal = null, tries = 8) {
+  for (let i = 0; i < tries; i++) {
+    const s = makeSled(w, h, random, animal)
+    if (!list.some((o) => crashes(s, o))) return s
+  }
+  return null
+}
