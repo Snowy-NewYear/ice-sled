@@ -191,7 +191,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   const match = view.match
   const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
-    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} />}>
+    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
       <SettingsButton onLobby={handleLeave} />
       <ScoreBoard match={match} names={names} />
       {seconds !== null && (
@@ -206,7 +206,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
       >
         나가기
       </button>
-      {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
+      {match.phase === 'roundOver' && <RoundBanner match={match} names={names} animals={animals} />}
     </PondSheet>
   )
 }

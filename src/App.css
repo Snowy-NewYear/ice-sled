@@ -80,14 +80,27 @@ body {
   padding: 3px 10px;
   box-sizing: border-box;
 }
-.scoreboard .player { display: flex; gap: 4px; align-items: center; font-size: 13px; opacity: 0.55; min-width: 0; }
+.scoreboard .player { display: flex; gap: 4px; align-items: center; font-size: 13px; min-width: 0; }
+/* 차례가 아닌 사람은 흐리게 (메달은 늘 또렷하게) */
+.scoreboard .player > :not(.wins) { opacity: 0.55; }
+.scoreboard .player.turn > * { opacity: 1; }
 .scoreboard .player:nth-child(2) { grid-column: 3; grid-row: 1; direction: rtl; } /* 오른쪽 사람은 거울처럼 */
-.scoreboard .player.turn { opacity: 1; font-weight: 700; }
+.scoreboard .player.turn { font-weight: 700; }
 .scoreboard .round { grid-column: 2; grid-row: 1; font-family: var(--font-title); color: var(--purple-dark); font-size: 15px; white-space: nowrap; }
 .scoreboard .dot { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--ink); align-self: center; }
 .scoreboard .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 /* 한 줄: 색 · 이름 · 별(승수) · 남은 썰매 */
-.scoreboard .wins { color: #e0a43a; font-size: 12px; white-space: nowrap; }
+.scoreboard .wins { display: inline-flex; gap: 2px; flex: none; }
+/* 승리 메달 (13×15칸 그림을 2배, PC는 2.6배). 이긴 라운드가 채워지는 순간 통 튄다 */
+.medal { display: block; width: 26px; height: 30px; }
+@media (prefers-reduced-motion: no-preference) {
+  .medal.won { animation: medal-pop 0.45s steps(5, end); }
+}
+@keyframes medal-pop {
+  0% { transform: scale(0.4); }
+  60% { transform: scale(1.35); }
+  100% { transform: none; }
+}
 .scoreboard .left { font-size: 8px; letter-spacing: 1px; color: var(--tan-dark); white-space: nowrap; }
 
 /* 게임 화면(세로): 오른쪽 위 톱니바퀴 자리를 비우고 점수판은 그 왼쪽에 */
@@ -101,22 +114,70 @@ body {
   image-rendering: pixelated;
 }
 
-/* 라운드 결과 알림: 남보라 픽셀 띠 */
-.banner {
+/* 라운드 결과 알림 (RoundBanner): 크림색 카드가 통 튀어나온다. 테두리·리본은 이긴 사람 색(--c, 진한 색 --cd) */
+.round-pop {
   position: absolute;
-  top: 40%;
+  top: 56%; /* 과녁(썰매가 멈춘 곳)을 가리지 않게 그 아래에 */
   left: 50%;
+  z-index: 3;
   transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 190px;
+  padding: 24px 24px 14px;
+  box-sizing: border-box;
+  background: var(--cream);
+  border: 4px solid var(--c);
+  border-radius: 16px;
+  box-shadow: 0 5px 0 var(--cd), 0 12px 26px rgba(40, 30, 90, 0.3);
+  pointer-events: none;
+}
+.round-pop-tag {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 18px 7px;
   clip-path: var(--px);
-  background: linear-gradient(180deg, var(--purple-light) 0%, var(--purple) 100%);
-  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--purple-dark);
+  background: var(--c);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -4px 0 var(--cd);
   color: var(--cream);
-  text-shadow: 0 2px 0 var(--purple-dark);
+  text-shadow: 0 2px 0 var(--cd);
   font-family: var(--font-title);
-  padding: 12px 22px 14px;
-  font-size: 22px;
+  font-size: 17px;
   white-space: nowrap;
 }
+.round-pop-faces { display: flex; gap: 6px; }
+.round-pop-text { font-family: var(--font-title); font-size: 27px; color: var(--cd); white-space: nowrap; }
+.round-pop .sparkle { position: absolute; width: 15px; height: 15px; }
+.round-pop .s1 { top: 18px; left: 16px; }
+.round-pop .s2 { top: 34px; right: 16px; width: 10px; height: 10px; }
+.round-pop .s3 { top: 64px; left: 30px; width: 10px; height: 10px; }
+.game.pc .round-pop { transform: translate(-50%, -50%) scale(1.3); }
+@media (prefers-reduced-motion: no-preference) {
+  .round-pop { animation: round-pop-in 0.45s steps(6, end) both; }
+  .game.pc .round-pop { animation-name: round-pop-in-pc; }
+  .sparkle { animation: twinkle 0.9s steps(3, end) infinite alternate; }
+  .sparkle.s2, .sparkle.s4 { animation-delay: 0.45s; }
+}
+@keyframes round-pop-in {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  60% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+  100% { transform: translate(-50%, -50%); }
+}
+@keyframes round-pop-in-pc {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+  60% { transform: translate(-50%, -50%) scale(1.4); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.3); }
+}
+@keyframes twinkle { from { opacity: 0.35; transform: scale(0.7); } to { opacity: 1; transform: scale(1.1); } }
+
+/* 작은 픽셀 그림 공통 (Badges.jsx) */
+.animal-face { display: inline-block; flex: none; background-repeat: no-repeat; image-rendering: pixelated; }
+.sparkle { display: block; line-height: 0; }
+.sparkle svg, .crown, .sweat { display: block; width: 100%; height: 100%; }
 
 .hint {
   /* 안내 글: 폰은 얼음판 바로 아래, PC는 얼음 길 오른쪽 아래 (위치는 PondSheet가 정한다) */
@@ -428,7 +489,8 @@ body {
   .game.pc .scoreboard .player { font-size: 21px; gap: 8px; }
   .game.pc .scoreboard .round { font-size: 26px; }
   .game.pc .scoreboard .dot { width: 18px; height: 18px; }
-  .game.pc .scoreboard .wins { font-size: 22px; }
+  .game.pc .scoreboard .wins { gap: 4px; }
+  .game.pc .scoreboard .medal { width: 34px; height: 39px; }
   .game.pc .scoreboard .left { font-size: 16px; letter-spacing: 3px; }
   .game.pc .hint { font-size: 26px; padding: 8px 24px 10px; text-shadow: 0 3px 0 var(--purple-dark); }
   .game.pc .timer-wrap { top: 84px; }
@@ -460,13 +522,12 @@ body {
   transform: translate(-50%, -100%);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 7px;
+  gap: 2px;
+  padding: 5px 4px;
   border-radius: 10px;
   background: rgba(255, 246, 230, 0.75);
   pointer-events: none;
 }
-.lane-left i { display: block; width: 18px; height: 22px; border: 3px solid; border-radius: 4px; box-sizing: border-box; }
 .lane-left:empty { display: none; }
 
 /* 설정 창: 효과음 크기 슬라이더 (남보라 채움 + 크림색 손잡이) */
@@ -510,30 +571,46 @@ body {
   margin-top: 22px;
   margin-bottom: 6px;
 }
-/* 카드 위에 걸친 띠: 승리는 남보라, 패배는 회보라, 무승부는 황토 */
-.result-title {
-  margin-top: -24px;
-  padding: 8px 26px 10px;
+/* 카드 위에 걸친 픽셀 리본: 가운데 띠 + 양쪽 접힌 꼬리. 승리 금색, 패배 회색, 무승부 황토 */
+.ribbon { display: flex; align-items: flex-start; margin-top: -26px; --r1: #ffd978; --r2: #e9a53c; --rd: #b9742f; --rs: #8a4a12; }
+.ribbon.lose { --r1: #bdb8cc; --r2: #8f89a6; --rd: #6d6886; --rs: #4f4970; }
+.ribbon.draw { --r1: #ecd09a; --r2: #c9965a; --rd: #9a6a35; --rs: #7a4f22; }
+.ribbon-main {
+  position: relative;
+  z-index: 1;
+  padding: 8px 24px 11px;
   clip-path: var(--px);
-  background: linear-gradient(180deg, var(--purple-light) 0%, var(--purple) 100%);
-  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 var(--purple-dark);
-  color: var(--cream);
-  text-shadow: 0 2px 0 var(--purple-dark);
+  background: linear-gradient(180deg, var(--r1) 0%, var(--r2) 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), inset 0 -5px 0 var(--rd);
+  color: #fffaf0;
+  text-shadow: 0 3px 0 var(--rs);
   font-family: var(--font-title);
   font-size: 30px;
   white-space: nowrap;
 }
-.result-title.lose { background: linear-gradient(180deg, #9a93b8 0%, #77709a 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 #4f4970; }
-.result-title.draw { background: linear-gradient(180deg, #e8c27a 0%, var(--tan-dark) 100%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -5px 0 #8a5a2b; text-shadow: 0 2px 0 #8a5a2b; }
-.result-sparkle { display: inline-block; margin: 0 8px; color: #ffd477; font-size: 20px; vertical-align: 4px; animation: result-twinkle 1.2s ease-in-out infinite alternate; }
-@keyframes result-twinkle { from { opacity: 0.4; transform: scale(0.8); } to { opacity: 1; transform: scale(1.15); } }
-.result .start-sled { margin: 2px 0 -10px; }
-/* 승수 한 줄: [색 나] 2 : 1 [상대 색] */
+.ribbon-tail { display: block; width: 30px; height: 36px; margin-top: 16px; background: var(--rd); }
+.ribbon-tail.left { margin-right: -12px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%); }
+.ribbon-tail.right { margin-left: -12px; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%); }
+/* 내 동물 앞모습: 이기면 왕관 + 반짝이, 지면 땀방울 */
+.result-hero { position: relative; width: 96px; height: 96px; margin: 8px 0 0; }
+.result-crown { position: absolute; left: 50%; width: 39px; height: 27px; transform: translateX(-50%); }
+.result-sweat { position: absolute; right: -4px; width: 12px; height: 18px; }
+.result-hero .sparkle { position: absolute; width: 15px; height: 15px; }
+.result-hero .s1 { top: 4px; left: -22px; }
+.result-hero .s2 { top: 30px; right: -26px; width: 12px; height: 12px; }
+.result-hero .s3 { bottom: 6px; left: -30px; width: 10px; height: 10px; }
+.result-hero .s4 { bottom: 20px; right: -18px; width: 10px; height: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .result-hero.lose { animation: sulk 1.6s ease-in-out infinite; }
+  .result-crown { animation: crown-bob 1.2s steps(2, end) infinite; }
+}
+@keyframes sulk { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-4deg); } }
+@keyframes crown-bob { 50% { margin-top: -2px; } }
+/* 승수 한 줄: [나 얼굴] 2 : 1 [상대 얼굴] */
 .result-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; }
 .result-score b { font-family: var(--font-title); font-weight: 400; font-size: 30px; color: var(--purple-dark); }
-.result-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.result-name { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .result-name:first-child { justify-content: flex-end; }
-.result-name i, .round-who i { display: inline-block; flex: none; width: 12px; height: 12px; border: 2px solid; border-radius: 3px; }
 .result .rounds { width: 100%; margin: 0; padding: 4px 4px 0; }
 .round-who { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 

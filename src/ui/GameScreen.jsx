@@ -10,6 +10,7 @@ import { chooseShot } from '../rules/bot.js'
 import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
 import { drawSheet, COLORS } from './drawSheet.js'
+import { AnimalFace, Medal, Sparkle, roundName } from './Badges.jsx'
 import PondSheet from './PondSheet.jsx'
 import SettingsButton from './SettingsPanel.jsx'
 import { playSfx } from './sound.js'
@@ -155,10 +156,10 @@ export default function GameScreen({ mode, names, animals, onEnd, onHome }) {
 
   const hint = hintText(match, names, stageView, mode) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
-    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} />}>
+    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
       <SettingsButton onLobby={onHome} />
       <ScoreBoard match={match} names={names} />
-      {match.phase === 'roundOver' && <RoundBanner match={match} names={names} />}
+      {match.phase === 'roundOver' && <RoundBanner match={match} names={names} animals={animals} />}
     </PondSheet>
   )
 }
@@ -183,7 +184,12 @@ export function ScoreBoard({ match, names }) {
         <div key={p} className={`player ${match.current === p && match.phase === 'aim' ? 'turn' : ''}`}>
           <span className="dot" style={{ background: COLORS[p].body }} />
           <span className="name">{names[p]}</span>
-          <span className="wins">{'★'.repeat(match.wins[p])}{'☆'.repeat(Math.max(0, 2 - match.wins[p]))}</span>
+          {/* 이긴 라운드 수: 메달 2개 (이기면 금메달로 채워진다) */}
+          <span className="wins" aria-label={`${match.wins[p]}승`}>
+            {Array.from({ length: Math.max(2, match.wins[p]) }, (_, i) => (
+              <Medal key={i} won={i < match.wins[p]} color={COLORS[p]} />
+            ))}
+          </span>
           <span className="left">{'●'.repeat(match.left[p])}</span>
         </div>
       ))}
@@ -195,7 +201,7 @@ export function ScoreBoard({ match, names }) {
 // 휴대폰: 점수판이 폰 카메라에 가려서, 라운드는 썰매가 떨어지는 얼음 길 맨 위에, 남은 썰매는 얼음 길 양옆에 보여 준다
 // (사용자 피드백 2026-12-18: "말 사라지는 부분에 몇 라운드인지 뜨는 게 나을지도 & 라인 양옆 빈 공간에 남은 말 보여주기")
 // 왼쪽 = 나(자리 0), 오른쪽 = 상대(자리 1). PC는 점수판이 크게 보이니 그대로 둔다
-export function LaneInfo({ match, L }) {
+export function LaneInfo({ match, L, animals }) {
   if (L.kind !== 'mobile') return null
   const roundLabel = match.shootout ? '승부차기' : `${Math.min(match.round, 3)} 라운드`
   const boxW = L.ox * 2 + L.bg.w * L.s // 화면 너비
@@ -210,8 +216,9 @@ export function LaneInfo({ match, L }) {
       </div>
       {[0, 1].map((p) => (
         <div key={p} className="lane-left" style={{ left: centers[p], top: bottom }} aria-label={`남은 썰매 ${match.left[p]}개`}>
+          {/* 남은 썰매 수만큼 그 사람 동물 얼굴 (사용자 피드백 2026-12-18: 네모 대신 캐릭터로) */}
           {Array.from({ length: match.left[p] }, (_, i) => (
-            <i key={i} style={{ background: COLORS[p].body, borderColor: COLORS[p].dark }} />
+            <AnimalFace key={i} animal={animals[p]} size={32} />
           ))}
         </div>
       ))}
@@ -219,9 +226,29 @@ export function LaneInfo({ match, L }) {
   )
 }
 
-// 라운드가 끝났을 때 결과 알림
-export function RoundBanner({ match, names }) {
+// 라운드가 끝났을 때 결과 알림: 크림색 카드가 통 튀어나오고, 이긴 동물 앞모습 + "산타 승리!" (위에 작게 몇 라운드)
+// 테두리·리본은 이긴 사람 색. 무승부면 두 동물이 나란히 "무승부"
+// (사용자 피드백 2026-12-18: "라운드 승리 표기 밤티")
+export function RoundBanner({ match, names, animals }) {
   const last = match.history[match.history.length - 1]
-  const text = last.winner === null ? '무승부' : `${names[last.winner]} 라운드 승리!`
-  return <div className="banner">{text}</div>
+  const draw = last.winner === null
+  const color = draw ? { body: '#d9a54a', dark: '#8a5a2b' } : COLORS[last.winner]
+  return (
+    <div className={`round-pop${draw ? ' draw' : ''}`} role="status" style={{ '--c': color.body, '--cd': color.dark }}>
+      <div className="round-pop-tag">{roundName(last.round)}</div>
+      <div className="round-pop-faces">
+        {(draw ? [0, 1] : [last.winner]).map((p) => (
+          <AnimalFace key={p} animal={animals[p]} size={64} />
+        ))}
+      </div>
+      <div className="round-pop-text">{draw ? '무승부' : `${names[last.winner]} 승리!`}</div>
+      {!draw && (
+        <>
+          <Sparkle className="s1" />
+          <Sparkle className="s2" />
+          <Sparkle className="s3" />
+        </>
+      )}
+    </div>
+  )
 }

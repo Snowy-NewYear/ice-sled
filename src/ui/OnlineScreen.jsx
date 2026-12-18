@@ -5,7 +5,7 @@
 // 이 화면이 사라지면(시작 화면으로 돌아가면) 서버 연결도 끊긴다.
 import { useEffect, useRef, useState } from 'react'
 import { useServer } from '../net/useServer.js'
-import { swapSeat } from '../net/perspective.js'
+import { mySide, swapSeat } from '../net/perspective.js'
 import { villageName, myName } from '../net/nickname.js'
 import { myAnimal } from '../net/character.js'
 import OnlineGameScreen from './OnlineGameScreen.jsx'
@@ -28,8 +28,12 @@ export default function OnlineScreen({ onHome, computer = false }) {
   const { status, place, room, roomError, game, gameOver, send } = useServer({ name: villageName() ?? '', animal: myAnimal() })
   // 마지막으로 받은 내 자리 번호 (경기 결과를 내 쪽에서 보이게 바꿀 때 쓴다)
   const mySeatRef = useRef(0)
+  // 마지막 게임의 동물 [나, 상대] (결과 화면에 얼굴로 보여 준다)
+  const animalsRef = useRef(null)
   useEffect(() => {
-    if (game) mySeatRef.current = game.mySeat
+    if (!game) return
+    mySeatRef.current = game.mySeat
+    if (game.seats) animalsRef.current = mySide(game, game.mySeat).seats.map((s) => s.animal)
   }, [game])
 
   // 컴퓨터와 하기: 서버 입구에 들어오면 바로 컴퓨터와 게임을 시작해 달라고 한다 (한 번만)
@@ -49,7 +53,7 @@ export default function OnlineScreen({ onHome, computer = false }) {
     result.names = [myName(), result.names[1]] // 내 이름은 늘 이 폰의 이름으로
     // 컴퓨터와 하기는 [다시 하기]로 바로 새 게임
     const again = computer ? () => send('game:computer') : undefined
-    return <ResultScreen match={result} names={result.names} animal={myAnimal()} onAgain={again} onHome={onHome} />
+    return <ResultScreen match={result} names={result.names} animal={myAnimal()} animals={animalsRef.current ?? undefined} onAgain={again} onHome={onHome} />
   }
 
   // 서버에 아직 연결되지 않았다

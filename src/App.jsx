@@ -69,7 +69,7 @@ export default function App() {
         />
       )}
       {screen === 'result' && (
-        <ResultScreen match={result} names={names} animal={mine} onAgain={startComputer} onHome={() => setScreen('start')} />
+        <ResultScreen match={result} names={names} animal={mine} animals={animals} onAgain={startComputer} onHome={() => setScreen('start')} />
       )}
     </main>
   )
