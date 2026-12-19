@@ -11,8 +11,7 @@ import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower } from './swing.js'
 import { drawSheet } from './drawSheet.js'
 import PondSheet from './PondSheet.jsx'
-import SettingsButton from './SettingsPanel.jsx'
-import { HelpButton } from './Tutorial.jsx'
+import SettingsButton, { BackButton } from './SettingsPanel.jsx'
 import { playSfx } from './sound.js'
 import { sfxEvents } from './sfxEvents.js'
 import { newlyFallen, fallingFrames, pruneFalling } from './falling.js'
@@ -183,7 +182,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     }
   }
 
-  // 설정 창의 [로비로 돌아가기]: 한 번 물어본 뒤 나간다
+  // 왼쪽 위 [←] 로비로 돌아가기: 한 번 물어본 뒤 나간다
   function handleLeave() {
     if (!window.confirm('게임에서 나갈까요? 남은 경기는 컴퓨터가 이어서 해요')) return
     send('game:leave')
@@ -194,8 +193,8 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
-      <HelpButton animals={animals} lastLabel="계속하기" />
-      <SettingsButton onLobby={handleLeave} />
+      <BackButton onClick={handleLeave} />
+      <SettingsButton />
       <ScoreBoard match={match} names={names} />
       {seconds !== null && (
         <div className="timer-wrap">

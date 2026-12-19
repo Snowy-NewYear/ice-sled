@@ -1,7 +1,7 @@
 // 오른쪽 위 톱니바퀴 버튼과 설정 창 (연날리기 게임과 같은 모양·크기)
-// 설정 창: 효과음 크기(슬라이더) · 배경음 켜기/끄기 → 계속하기 · (게임 중이면) 로비로 돌아가기 · (마을 안이면) 마을로 돌아가기
-// onLobby: 게임 화면에서 시작 화면(로비)으로 돌아가는 일. 없으면(시작 화면) 버튼을 숨긴다
-// (사용자 피드백 2026-12-18: "인게임 설정에서 게임 나가기 말고 로비로 돌아가기도 만들어야 함")
+// 설정 창: 효과음 크기(슬라이더) · 배경음 켜기/끄기 → 계속하기
+// 나가는 버튼은 설정 창 밖 왼쪽 위에 있다 (사용자 결정 2026-12-19, 윷놀이와 같게):
+//   시작 화면은 [← 마을로](마을 안일 때만), 게임 화면은 [←](로비로 돌아가기)
 import { useState } from 'react'
 import { getSettings, setSettings, playSfx } from './sound.js'
 import { isInVillage, exitToVillage } from '../net/village.js'
@@ -10,7 +10,7 @@ import { isInVillage, exitToVillage } from '../net/village.js'
 const GEAR = '....ooo.... .oo.ooo.oo. .ooooooooo. ..ooooooo.. oooo...oooo oooo...oooo oooo...oooo ..ooooooo.. .ooooooooo. .oo.ooo.oo. ....ooo....'.split(' ')
 
 // 톱니바퀴 버튼 + 누르면 열리는 설정 창
-export default function SettingsButton({ onLobby }) {
+export default function SettingsButton() {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -31,12 +31,12 @@ export default function SettingsButton({ onLobby }) {
           )}
         </svg>
       </button>
-      {open && <SettingsPanel onClose={() => setOpen(false)} onLobby={onLobby} />}
+      {open && <SettingsPanel onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-function SettingsPanel({ onClose, onLobby }) {
+function SettingsPanel({ onClose }) {
   const [settings, setLocal] = useState(getSettings)
   function toggle(key) {
     const next = { ...settings, [key]: !settings[key] }
@@ -82,16 +82,6 @@ function SettingsPanel({ onClose, onLobby }) {
           <button type="button" className="v-btn v-btn--main" onClick={onClose}>
             계속하기
           </button>
-          {onLobby && (
-            <button type="button" className="v-btn" onClick={onLobby}>
-              로비로 돌아가기
-            </button>
-          )}
-          {isInVillage() && (
-            <button type="button" className="v-btn" onClick={() => exitToVillage()}>
-              마을로 돌아가기
-            </button>
-          )}
         </div>
       </div>
     </div>
@@ -114,5 +104,47 @@ function SwitchRow({ label, on, onToggle }) {
         <i className="set-switch__knob" />
       </button>
     </div>
+  )
+}
+
+// 시작 화면 왼쪽 위 [← 마을로]: 마을(눈꽃마을) 안에서 열었을 때만 보인다. 누르면 게임 창을 닫고 마을로
+export function VillageButton() {
+  if (!isInVillage()) return null
+  return (
+    <button
+      type="button"
+      className="corner-btn village-btn"
+      aria-label="마을로 돌아가기"
+      onClick={() => {
+        playSfx('tap')
+        exitToVillage()
+      }}
+    >
+      ← 마을로
+    </button>
+  )
+}
+
+// 게임 화면 왼쪽 위 [←]: 로비(시작 화면)로 돌아가기. 실수로 누를 수 있으니 부르는 쪽에서 한 번 묻는다
+const ARROW = '...o..... ..oo..... .ooooooo. oooooooo. .ooooooo. ..oo..... ...o.....'.split(' ')
+export function BackButton({ onClick }) {
+  return (
+    <button
+      type="button"
+      className="corner-btn back-btn"
+      aria-label="로비로 돌아가기"
+      title="로비로 돌아가기"
+      onPointerDown={(e) => e.stopPropagation()} // 게임 화면에서 눌러도 얼음판 탭으로 치지 않게
+      onClick={() => {
+        playSfx('tap')
+        onClick()
+      }}
+    >
+      <svg viewBox="0 0 9 7" width="20" height="16" aria-hidden="true" shapeRendering="crispEdges">
+        {ARROW.flatMap((row, y) =>
+          [...row].map((ch, x) => (ch === 'o' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" /> : null)),
+        )}
+      </svg>
+    </button>
   )
 }

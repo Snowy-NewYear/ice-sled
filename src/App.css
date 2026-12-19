@@ -449,27 +449,37 @@ body {
 .v-btn--main:active { box-shadow: 0 1px 0 #9a6f1c; }
 
 /* ── 게임 방법: 왼쪽 위 "?" 버튼 + 안내 카드 (연날리기 게임의 게임 방법과 같은 틀) ── */
-.help-btn {
+/* 위쪽 구석 보라색 버튼들 (톱니바퀴와 같은 판): 게임 방법, ← 마을로, ← (로비로)
+   (사용자 결정 2026-12-19: 나가기를 설정 창 밖으로, ? 대신 "게임 방법" 글자 버튼. 높이 38px·글씨 16px) */
+.help-btn,
+.corner-btn {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 8px);
-  left: 12px;
   z-index: 5;
-  display: grid;
-  place-items: center;
-  width: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   height: 38px;
-  padding: 0;
+  padding: 0 12px;
   border: 2px solid #6d5fa8;
   border-radius: 12px;
   background: #554790;
   box-shadow: 0 3px 0 #221a48;
   color: #fff3d6;
   font-family: var(--font-title);
-  font-size: 22px;
+  font-size: 16px;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
 }
-.help-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #221a48; }
+.help-btn { right: 58px; } /* 톱니바퀴(오른쪽 12px, 폭 38px) 바로 왼쪽 */
+.help-btn__book { width: 22px; height: 16px; }
+.corner-btn { left: 12px; }
+.back-btn { width: 38px; padding: 0; }
+.back-btn svg { fill: #fff3d6; }
+.help-btn:active,
+.corner-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #221a48; }
 .tut-overlay { z-index: 8; }
 .tut-card { position: relative; gap: 10px; width: min(100%, 360px); max-height: 100%; overflow-y: auto; }
 .tut-close {
@@ -522,17 +532,16 @@ body {
 .help-coach__arrow {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 56px);
-  left: 31px;
+  right: 100px; /* 게임 방법 버튼 가운데 아래 */
   width: 36px;
   height: 44px;
-  margin-left: -18px;
   animation: help-bob 0.9s ease-in-out infinite;
 }
 @keyframes help-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 .help-coach__text {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 110px);
-  left: 12px;
+  right: 12px;
   margin: 0;
   padding: 10px 14px;
   border-radius: 12px;
@@ -587,9 +596,14 @@ body {
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
   .gear-btn { top: 16px; right: 20px; width: 60px; height: 60px; border-radius: 16px; border-width: 3px; box-shadow: 0 4px 0 #221a48; }
   .gear-btn svg { width: 34px; height: 34px; }
-  .help-btn { top: 16px; left: 20px; width: 60px; height: 60px; border-radius: 16px; border-width: 3px; box-shadow: 0 4px 0 #221a48; font-size: 34px; }
-  .help-coach__arrow { top: 90px; left: 50px; width: 48px; height: 58px; margin-left: -24px; }
-  .help-coach__text { top: 158px; left: 20px; font-size: 19px; padding: 14px 20px; }
+  .help-btn, .corner-btn { top: 16px; height: 60px; padding: 0 18px; gap: 8px; border-radius: 16px; border-width: 3px; box-shadow: 0 4px 0 #221a48; font-size: 24px; }
+  .help-btn { right: 92px; } /* 톱니바퀴(오른쪽 20px, 폭 60px) 왼쪽 */
+  .help-btn__book { width: 33px; height: 24px; }
+  .corner-btn { left: 20px; }
+  .back-btn { width: 60px; padding: 0; }
+  .back-btn svg { width: 30px; height: 24px; }
+  .help-coach__arrow { top: 90px; right: 160px; width: 48px; height: 58px; }
+  .help-coach__text { top: 158px; right: 20px; font-size: 19px; padding: 14px 20px; }
   .game.pc .scoreboard { top: 10px; width: min(860px, 58%); max-width: none; gap: 12px; padding: 8px 20px; }
   .game.pc .scoreboard .player { font-size: 21px; gap: 8px; }
   .game.pc .scoreboard .round { font-size: 26px; }

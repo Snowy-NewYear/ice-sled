@@ -366,17 +366,32 @@ export default function Tutorial({ animals, lastLabel = '시작', onClose }) {
   )
 }
 
-// 왼쪽 위 "?" 버튼 + 누르면 열리는 게임 방법
-//   autoOpen: true면 처음 들어온 사람에게 저절로 연다 (시작 화면에서만 쓴다)
+// 오른쪽 위 톱니바퀴 왼쪽의 [게임 방법] 버튼(책 그림 + 글자) + 누르면 열리는 게임 방법
+// (사용자 결정 2026-12-19: ? 대신 윷놀이와 같은 "게임 방법" 글자 버튼, 시작 화면에만 둔다)
+//   autoOpen: true면 처음 들어온 사람에게 저절로 연다
+// 책 그림 (윷놀이와 같은 펼친 책): b 갈색 표지, p 크림색 책장, s 접힌 가운데 그림자, l 글줄
+const BOOK = [
+  '..ppp....ppp..',
+  '.pppppssppppp.',
+  'bpllllssllllpb',
+  'bpppppsspppppb',
+  'bpllllssllllpb',
+  'bpppppsspppppb',
+  'bplllpsslllppb',
+  'bpppppsspppppb',
+  'bbbbbbppbbbbbb',
+  '.bbbbbbbbbbbb.',
+]
+const BOOK_COLORS = { b: '#8b4a22', p: '#fff3d6', s: '#d9b57a', l: '#b58a55' }
 export function HelpButton({ animals, autoOpen = false, lastLabel }) {
   // 처음이면 열린 채로 시작하고, 저절로 열린 것인지(first)도 기억한다
   const [first, setFirst] = useState(() => autoOpen && shouldAutoOpen())
   const [open, setOpen] = useState(first)
-  const [coach, setCoach] = useState(false) // ? 버튼 알려 주기 (어두운 화면 + 화살표)
+  const [coach, setCoach] = useState(false) // 게임 방법 버튼 알려 주기 (어두운 화면 + 화살표)
   function close() {
     markSeen() // 한 번 보면(닫으면) 다음부터는 저절로 열리지 않는다
     setOpen(false)
-    if (first) setCoach(true) // 처음 저절로 열린 안내를 닫았을 때만 ? 버튼을 알려 준다
+    if (first) setCoach(true) // 처음 저절로 열린 안내를 닫았을 때만 게임 방법 버튼을 알려 준다
     setFirst(false)
   }
   return (
@@ -385,15 +400,18 @@ export function HelpButton({ animals, autoOpen = false, lastLabel }) {
         type="button"
         className={`help-btn${coach ? ' is-lit' : ''}`}
         aria-label="게임 방법"
-        title="게임 방법"
-        onPointerDown={(e) => e.stopPropagation()} // 게임 화면에서 눌러도 얼음판 탭으로 치지 않게
         onClick={() => {
           playSfx('tap')
           setCoach(false)
           setOpen(true)
         }}
       >
-        ?
+        <svg className="help-btn__book" viewBox="0 0 14 10" aria-hidden="true" shapeRendering="crispEdges">
+          {BOOK.flatMap((row, y) =>
+            [...row].map((ch, x) => (ch === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={BOOK_COLORS[ch]} />)),
+          )}
+        </svg>
+        게임 방법
       </button>
       {coach && <HelpCoach onClose={() => setCoach(false)} />}
       {open && <Tutorial animals={animals} lastLabel={lastLabel} onClose={close} />}
@@ -401,8 +419,8 @@ export function HelpButton({ animals, autoOpen = false, lastLabel }) {
   )
 }
 
-// ? 버튼 알려 주기: 화면을 반투명한 검은색으로 덮고(? 버튼만 위로 올라와 빛난다),
-// 위아래로 살짝씩 움직이는 화살표가 ?를 가리키며 안내 글을 보여 준다. 화면 아무 데나 누르면 닫힌다
+// 게임 방법 버튼 알려 주기: 화면을 반투명한 검은색으로 덮고(게임 방법 버튼만 위로 올라와 빛난다),
+// 위아래로 살짝씩 움직이는 화살표가 그 버튼을 가리키며 안내 글을 보여 준다. 화면 아무 데나 누르면 닫힌다
 function HelpCoach({ onClose }) {
   return (
     <div
@@ -420,7 +438,7 @@ function HelpCoach({ onClose }) {
         <polygon points="5,0 10,5 7,5 7,11 3,11 3,5 0,5" fill="#fff3d6" stroke="#3f3392" strokeWidth="1.2" strokeLinejoin="round" />
       </svg>
       <p className="help-coach__text">
-        왼쪽 위 <b>?</b> 버튼으로
+        오른쪽 위 <b>게임 방법</b> 버튼으로
         <br />
         언제든 게임 방법을 다시 볼 수 있어요
       </p>
