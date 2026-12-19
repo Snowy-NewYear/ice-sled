@@ -3,7 +3,7 @@
 import { loadSettings, saveSettings } from './settings.js'
 import { askVillageMusic } from '../net/village.js'
 
-const BGM_VOLUME = 0.3
+const BGM_VOLUME = 0.3 // 배경음 슬라이더를 끝까지 올렸을 때의 크기
 const SFX_VOLUME = 0.5
 
 let settings = loadSettings()
@@ -45,7 +45,7 @@ if (typeof document !== 'undefined') {
 }
 
 function syncBgm() {
-  const play = unlocked && settings.bgm && villageMusicOn && !hidden
+  const play = unlocked && settings.bgm > 0 && villageMusicOn && !hidden
   if (!play) {
     bgmEl?.pause()
     return
@@ -53,8 +53,8 @@ function syncBgm() {
   if (!bgmEl) {
     bgmEl = new Audio('music/game_ssulmae.mp3') // 페이지 주소 기준
     bgmEl.loop = true
-    bgmEl.volume = BGM_VOLUME
   }
+  bgmEl.volume = BGM_VOLUME * settings.bgm // 슬라이더를 움직이면 바로 크기가 바뀐다
   bgmEl.play().catch(() => {})
 }
 

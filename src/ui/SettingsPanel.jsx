@@ -1,5 +1,5 @@
 // 오른쪽 위 톱니바퀴 버튼과 설정 창 (연날리기 게임과 같은 모양·크기)
-// 설정 창: 효과음 크기(슬라이더) · 배경음 켜기/끄기 → 계속하기
+// 설정 창: 효과음 크기 · 배경음 크기 (둘 다 슬라이더) → 계속하기
 // 나가는 버튼은 설정 창 밖 왼쪽 위에 있다 (사용자 결정 2026-12-19, 윷놀이와 같게):
 //   시작 화면은 [← 마을로](마을 안일 때만), 게임 화면은 [←](로비로 돌아가기)
 import { useState } from 'react'
@@ -38,15 +38,9 @@ export default function SettingsButton() {
 
 function SettingsPanel({ onClose }) {
   const [settings, setLocal] = useState(getSettings)
-  function toggle(key) {
-    const next = { ...settings, [key]: !settings[key] }
-    setLocal(next)
-    setSettings(next) // 저장하고 바로 적용 (배경음은 바로 멈추거나 다시 나온다)
-    playSfx('tap')
-  }
-  // 효과음 크기: 손잡이를 끄는 동안 계속 바꾸고, 손을 떼면 바뀐 크기로 한 번 들려준다
-  function slide(v) {
-    const next = { ...settings, sfx: v }
+  // 손잡이를 끄는 동안 계속 바꾸고 바로 적용한다 (key: 'sfx' 효과음 | 'bgm' 배경음. 배경음은 0이면 멈춘다)
+  function slide(key, v) {
+    const next = { ...settings, [key]: v }
     setLocal(next)
     setSettings(next)
   }
@@ -61,22 +55,9 @@ function SettingsPanel({ onClose }) {
       <div className="settings-card">
         <h2 className="settings-title">설정</h2>
         <div className="set-rows">
-          <div className="set-row">
-            <span className="set-row__label">효과음</span>
-            <input
-              type="range"
-              className="set-slider"
-              aria-label="효과음 크기"
-              min="0"
-              max="100"
-              value={Math.round(settings.sfx * 100)}
-              style={{ '--fill': `${Math.round(settings.sfx * 100)}%` }}
-              onChange={(e) => slide(Number(e.target.value) / 100)}
-              onPointerUp={() => playSfx('tap')}
-              onKeyUp={() => playSfx('tap')}
-            />
-          </div>
-          <SwitchRow label="배경음" on={settings.bgm} onToggle={() => toggle('bgm')} />
+          {/* 효과음은 손을 떼면 바뀐 크기로 한 번 들려준다 */}
+          <SliderRow label="효과음" value={settings.sfx} onChange={(v) => slide('sfx', v)} onRelease={() => playSfx('tap')} />
+          <SliderRow label="배경음" value={settings.bgm} onChange={(v) => slide('bgm', v)} />
         </div>
         <div className="settings-actions">
           <button type="button" className="v-btn v-btn--main" onClick={onClose}>
@@ -88,21 +69,24 @@ function SettingsPanel({ onClose }) {
   )
 }
 
-function SwitchRow({ label, on, onToggle }) {
+// 이름 + 크기 슬라이더 한 줄. value: 0~1
+function SliderRow({ label, value, onChange, onRelease }) {
+  const pct = Math.round(value * 100)
   return (
     <div className="set-row">
       <span className="set-row__label">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={`${label} ${on ? '켜짐' : '꺼짐'}`}
-        className={`set-switch${on ? ' is-on' : ''}`}
-        onClick={onToggle}
-      >
-        <span className="set-switch__text">{on ? 'ON' : 'OFF'}</span>
-        <i className="set-switch__knob" />
-      </button>
+      <input
+        type="range"
+        className="set-slider"
+        aria-label={`${label} 크기`}
+        min="0"
+        max="100"
+        value={pct}
+        style={{ '--fill': `${pct}%` }}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        onPointerUp={onRelease}
+        onKeyUp={onRelease}
+      />
     </div>
   )
 }

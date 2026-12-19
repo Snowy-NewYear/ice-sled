@@ -414,25 +414,6 @@ body {
 .set-rows { display: grid; gap: 8px; }
 .set-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 12px; background: #f3ead9; }
 .set-row__label { font-size: 16px; font-weight: 700; color: var(--ink); }
-.set-switch {
-  position: relative;
-  width: 74px;
-  height: 32px;
-  padding: 0;
-  border: 2px solid #b9a98f;
-  border-radius: 999px;
-  background: #d9cfbf;
-  color: #6f6252;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.set-switch.is-on { border-color: #5f9e57; background: #9fd0a3; color: #234a20; }
-.set-switch__text { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); }
-.set-switch.is-on .set-switch__text { right: auto; left: 12px; }
-.set-switch__knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fffaf0; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18); transition: left 0.15s; }
-.set-switch.is-on .set-switch__knob { left: 44px; }
 .settings-actions { display: grid; gap: 8px; }
 .v-btn {
   font-family: var(--font-title);
