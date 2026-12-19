@@ -184,7 +184,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
 
   // 왼쪽 위 [←] 로비로 돌아가기: 한 번 물어본 뒤 나간다
   function handleLeave() {
-    if (!window.confirm('게임에서 나갈까요? 남은 경기는 컴퓨터가 이어서 해요')) return
+    if (!window.confirm('게임에서 나갈까요? 나가면 패배로 처리돼요')) return
     send('game:leave')
     onLeave()
   }

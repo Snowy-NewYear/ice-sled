@@ -157,7 +157,7 @@ export default function GameScreen({ mode, names, animals, onEnd, onHome }) {
   const hint = hintText(match, names, stageView, mode) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
-      <BackButton onClick={() => window.confirm('로비로 돌아갈까요? 지금 경기는 끝나요') && onHome()} />
+      <BackButton onClick={() => window.confirm('게임에서 나갈까요? 나가면 패배로 처리돼요') && onHome()} />
       <SettingsButton />
       <ScoreBoard match={match} names={names} />
       {match.phase === 'roundOver' && <RoundBanner match={match} names={names} animals={animals} />}
