@@ -29,6 +29,8 @@ body {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  /* 휴대폰 브라우저가 누른 곳을 하늘색으로 칠하는 효과 끄기 (게임 화면 전체가 누르는 판이라 화면 전체가 번쩍였다) */
+  -webkit-tap-highlight-color: transparent;
   overflow: hidden;
 }
 .app { height: 100%; }
