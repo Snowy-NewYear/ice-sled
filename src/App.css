@@ -391,11 +391,12 @@ body {
 .btn-start:active { transform: translateY(2px); box-shadow: inset 0 3px 0 #f0d9a8, 0 1px 0 #8a5a2b; }
 .btn-icon { width: 20px; height: auto; fill: currentColor; }
 
-/* ── 설정: 오른쪽 위 톱니바퀴 + 설정 창 (연날리기 게임과 같은 모양·크기) ── */
+/* ── 설정: 왼쪽 위 톱니바퀴 + 설정 창 (연날리기 게임과 같은 모양·크기) ──
+   (사용자 결정 2026-12-20: 모든 게임에서 설정은 왼쪽 위, 나가기는 오른쪽 위) */
 .gear-btn {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 8px);
-  right: 12px;
+  left: 12px;
   z-index: 5;
   display: grid;
   place-items: center;
@@ -453,7 +454,7 @@ body {
 .v-btn--main:active { box-shadow: 0 1px 0 #9a6f1c; }
 
 /* ── 게임 방법: 왼쪽 위 "?" 버튼 + 안내 카드 (연날리기 게임의 게임 방법과 같은 틀) ── */
-/* 위쪽 구석 보라색 버튼들 (톱니바퀴와 같은 판): 게임 방법, ← 마을로, ← (로비로)
+/* 위쪽 구석 보라색 버튼들 (톱니바퀴와 같은 판): 나가기(마을로), 게임 중 X(로비로)
    (사용자 결정 2026-12-19: 나가기를 설정 창 밖으로, ? 대신 "게임 방법" 글자 버튼. 높이 38px·글씨 16px) */
 .corner-btn {
   position: absolute;
@@ -477,7 +478,7 @@ body {
   cursor: pointer;
 }
 .help-btn__book { width: 22px; height: 16px; }
-.corner-btn { left: 12px; }
+.corner-btn { right: 12px; } /* 나가기(게임 중 X)는 오른쪽 위 */
 .back-btn { width: 38px; padding: 0; }
 .back-btn svg { fill: #fff3d6; }
 .corner-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #221a48; }
@@ -597,10 +598,10 @@ body {
    (사용자 피드백 2026-12-18: "로비화면 설정 버튼 크기 키우기", "말 상황·몇 판 이겼는지 UI 크기 키우기",
     "컴퓨터가 하고 있는지 / 화살표를 보고 탭! 같은 문구 위치 변경 및 크기 키우기") */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
-  .gear-btn { top: 16px; right: 20px; width: 60px; height: 60px; border-radius: 16px; border-width: 3px; box-shadow: 0 4px 0 #221a48; }
+  .gear-btn { top: 16px; left: 20px; width: 60px; height: 60px; border-radius: 16px; border-width: 3px; box-shadow: 0 4px 0 #221a48; }
   .gear-btn svg { width: 34px; height: 34px; }
   .corner-btn { top: 16px; height: 60px; padding: 0 18px; gap: 8px; border-radius: 16px; border-width: 3px; box-shadow: 0 4px 0 #221a48; font-size: 24px; }
-  .corner-btn { left: 20px; }
+  .corner-btn { right: 20px; }
   .back-btn { width: 60px; padding: 0; }
   .back-btn svg { width: 30px; height: 24px; }
   .start-bar { padding: 14px 20px; }

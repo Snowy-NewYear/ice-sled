@@ -1,7 +1,7 @@
-// 오른쪽 위 톱니바퀴 버튼과 설정 창 (연날리기 게임과 같은 모양·크기)
+// 왼쪽 위 톱니바퀴 버튼과 설정 창 (연날리기 게임과 같은 모양·크기)
 // 설정 창: 효과음 크기 · 배경음 크기 (둘 다 슬라이더) → 계속하기
-// 나가는 버튼은 설정 창 밖 왼쪽 위에 있다 (사용자 결정 2026-12-19, 윷놀이와 같게):
-//   시작 화면은 위쪽 막대 오른쪽 [나가기](마을 안일 때만), 게임 화면은 왼쪽 위 [X](나가기: 로비로)
+// 나가는 버튼은 설정 창 밖 오른쪽 위에 있다 (사용자 결정 2026-12-20: 모든 게임에서 설정은 왼쪽 위, 나가기는 오른쪽 위):
+//   시작 화면은 위쪽 막대 오른쪽 [나가기](마을 안일 때만), 게임 화면은 오른쪽 위 [X](나가기: 로비로)
 import { useState } from 'react'
 import { getSettings, setSettings, playSfx } from './sound.js'
 import { isInVillage, exitToVillage } from '../net/village.js'
@@ -116,7 +116,7 @@ export function VillageButton() {
   )
 }
 
-// 게임 화면 왼쪽 위 [X]: 게임에서 나가 로비(시작 화면)로. 실수로 누를 수 있으니 부르는 쪽에서 한 번 묻는다
+// 게임 화면 오른쪽 위 [X]: 게임에서 나가 로비(시작 화면)로. 실수로 누를 수 있으니 부르는 쪽에서 한 번 묻는다
 // 픽셀 X 모양 (o = 칠하는 칸)
 const CROSS = 'oo.....oo ooo...ooo .ooo.ooo. ..ooooo.. .ooo.ooo. ooo...ooo oo.....oo'.split(' ')
 export function BackButton({ onClick }) {
