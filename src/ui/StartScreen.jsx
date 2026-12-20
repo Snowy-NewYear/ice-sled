@@ -1,7 +1,7 @@
-// 시작 화면: 연못 배경 + 제목 로고 + 과녁 + 내 동물이 탄 썰매 + "친구와 하기" / "컴퓨터와 하기"
-// 오른쪽 위 톱니바퀴: 효과음·배경음 설정 (SettingsPanel.jsx)
-// 그 왼쪽 [게임 방법]: 처음 들어온 사람에게는 저절로 열린다 (Tutorial.jsx)
-// 왼쪽 위 [← 나가기]: 마을 안에서 열었을 때만 (SettingsPanel.jsx)
+// 시작 화면: 위쪽 막대 + 연못 배경 + 제목 로고 + 과녁 + 내 동물이 탄 썰매 + 아래 메뉴
+// 위쪽 막대 (수정 요청 2026-12-20, 다른 세로 화면 게임들과 같은 틀):
+//   왼쪽 톱니바퀴(효과음·배경음 설정, SettingsPanel.jsx) + 게임 이름, 오른쪽 [나가기](마을 안에서 열었을 때만)
+// 아래 메뉴: [게임 방법] [친구와 하기] [컴퓨터와 하기]를 같은 모양으로. 게임 방법은 처음 들어온 사람에게 저절로 열린다 (Tutorial.jsx)
 // 배경은 세로 화면이면 start-mobile, 가로 화면이면 start-pc 그림 (App.css의 .start)
 import { useEffect, useRef, useState } from 'react'
 import SettingsButton, { VillageButton } from './SettingsPanel.jsx'
@@ -17,25 +17,30 @@ export const BG_STYLE = { '--bg-mobile': 'url(art/start-mobile.webp)', '--bg-pc'
 export default function StartScreen({ animal, onStart }) {
   return (
     <div className="menu start" style={BG_STYLE}>
-      <HelpButton animals={[animal, rivalAnimal(animal)]} autoOpen />
-      <SettingsButton />
-      <VillageButton />
+      <header className="start-bar">
+        <SettingsButton />
+        <h1 className="start-bar__title">얼음 썰매</h1>
+        <VillageButton />
+      </header>
       <img className="start-logo" src="art/logo.webp" alt="얼음 썰매" />
       <TargetPicture />
       <SledPicture animal={animal} />
-      <p className="start-text">과녁 중심에 더 가까우면 승리!</p>
-      <MyRecord />
-      <button className="btn btn-start" onClick={() => { playSfx('tap'); onStart('friend') }}>
-        <FriendsIcon /> 친구와 하기
-      </button>
-      <button className="btn btn-start" onClick={() => { playSfx('tap'); onStart('computer') }}>
-        <ComputerIcon /> 컴퓨터와 하기
-      </button>
+      {/* 과녁 안내 글과 로그인 안내 글은 뺐다 (수정 요청 2026-12-20). 로그인한 사람의 승률만 보여 준다 */}
+      <div className="start-menu">
+        <MyRecord />
+        <HelpButton animals={[animal, rivalAnimal(animal)]} autoOpen />
+        <button className="btn btn-start" onClick={() => { playSfx('tap'); onStart('friend') }}>
+          <FriendsIcon /> 친구와 하기
+        </button>
+        <button className="btn btn-start" onClick={() => { playSfx('tap'); onStart('computer') }}>
+          <ComputerIcon /> 컴퓨터와 하기
+        </button>
+      </div>
     </div>
   )
 }
 
-// 내 승률 한 줄: "내 승률 67% · 2승 1패" (로그인한 사람만. 손님은 로그인하면 기록된다고 알려 준다)
+// 내 승률 한 줄: "내 승률 67% · 2승 1패" (로그인한 사람만. 손님에게는 아무것도 보여 주지 않는다)
 // 로그인 기능이 꺼져 있거나 읽다가 실패하면 아무것도 보여 주지 않는다
 function MyRecord() {
   const [record, setRecord] = useState(undefined) // undefined: 아직 모름/실패, null: 손님, { wins, plays }
@@ -46,10 +51,9 @@ function MyRecord() {
       alive = false
     }
   }, [])
-  if (!loginEnabled() || record === undefined) return null
+  if (!loginEnabled() || !record) return null
   let text
-  if (record === null) text = '로그인하면 승률이 기록돼요'
-  else if (record.plays === 0) text = '내 승률 · 아직 기록이 없어요'
+  if (record.plays === 0) text = '내 승률 · 아직 기록이 없어요'
   else text = `내 승률 ${Math.round((record.wins / record.plays) * 100)}% · ${record.wins}승 ${record.plays - record.wins}패`
   return <p className="start-record">{text}</p>
 }

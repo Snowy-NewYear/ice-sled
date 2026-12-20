@@ -1,13 +1,13 @@
 // 게임 방법 안내 (연날리기 게임의 "게임 방법"과 같은 틀)
 //   카드 한 장 = 제목 + 움직이는 그림(움짤) + 짧은 설명. [닫기/이전] [다음/시작]으로 넘긴다
-//   왼쪽 위 "?" 버튼으로 언제든 다시 볼 수 있다 (HelpButton)
+//   시작 화면 아래 메뉴의 [게임 방법] 버튼으로 언제든 다시 볼 수 있다 (HelpButton)
 //   처음 게임에 들어온 사람에게는 시작 화면에서 저절로 열린다 (shouldAutoOpen / markSeen)
 //   저절로 열린 안내를 닫으면: 화면을 어둡게 하고 ? 버튼만 빛나게, 위아래로 움직이는 화살표가 ?를 가리키며
 //   "왼쪽 위 ? 버튼으로 언제든 다시 볼 수 있어요"를 보여 준다 (HelpCoach). 처음 한 번만
 //   (사용자 요청 2026-12-18: "처음에만 나오고 나중에 다시 ?를 볼 때는 이 안내는 나오지 않도록",
 //    "게임안내를 종료한 후에 화면을 반투명한 검은색 처리를 하고 물음표 버튼만 빛나게 … 화살표가 물음표를 가르키면서")
 // 움짤은 gif 파일이 아니라 캔버스에 매 프레임 그린다. 썰매 그림은 게임과 같은 drawSled를 쓴다
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { drawSled, COLORS } from './drawSheet.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 import { playSfx } from './sound.js'
@@ -335,9 +335,8 @@ export default function Tutorial({ animals, lastLabel = '시작', onClose }) {
         <button type="button" className="tut-close" aria-label="게임 방법 닫기" onClick={() => go(onClose)}>
           ✕
         </button>
-        <p className="tut-eyebrow">
-          게임 방법 {i + 1}/{PAGES.length}
-        </p>
+        {/* 쪽수(1/5)와 쪽 점은 쓰지 않는다: 제목 앞 ①과 겹친다 (수정 요청 2026-12-20) */}
+        <p className="tut-eyebrow">게임 방법</p>
         <h2 className="tut-title">{page.title}</h2>
         <Art key={i} kind={page.art} animals={animals} />
         {page.lead && <p className="tut-lead">{page.lead}</p>}
@@ -348,11 +347,6 @@ export default function Tutorial({ animals, lastLabel = '시작', onClose }) {
             ))}
           </ul>
         )}
-        <div className="tut-dots" aria-hidden="true">
-          {PAGES.map((_, k) => (
-            <i key={k} className={k === i ? 'is-on' : ''} />
-          ))}
-        </div>
         <div className="tut-actions">
           <button type="button" className="v-btn" onClick={() => go(() => (i === 0 ? onClose() : setI(i - 1)))}>
             {i === 0 ? '닫기' : '이전'}
@@ -366,8 +360,9 @@ export default function Tutorial({ animals, lastLabel = '시작', onClose }) {
   )
 }
 
-// 오른쪽 위 톱니바퀴 왼쪽의 [게임 방법] 버튼(책 그림 + 글자) + 누르면 열리는 게임 방법
-// (사용자 결정 2026-12-19: ? 대신 윷놀이와 같은 "게임 방법" 글자 버튼, 시작 화면에만 둔다)
+// 시작 화면 아래 메뉴의 [게임 방법] 버튼(책 그림 + 글자) + 누르면 열리는 게임 방법
+// (사용자 결정 2026-12-19: ? 대신 "게임 방법" 글자 버튼, 시작 화면에만 둔다.
+//  수정 요청 2026-12-20: 오른쪽 위에서 아래 메뉴로 옮겨 [친구와 하기]·[컴퓨터와 하기]와 같은 모양으로)
 //   autoOpen: true면 처음 들어온 사람에게 저절로 연다
 // 책 그림 (윷놀이와 같은 펼친 책): b 갈색 표지, p 크림색 책장, s 접힌 가운데 그림자, l 글줄
 const BOOK = [
@@ -388,6 +383,7 @@ export function HelpButton({ animals, autoOpen = false, lastLabel }) {
   const [first, setFirst] = useState(() => autoOpen && shouldAutoOpen())
   const [open, setOpen] = useState(first)
   const [coach, setCoach] = useState(false) // 게임 방법 버튼 알려 주기 (어두운 화면 + 화살표)
+  const ref = useRef(null)
   function close() {
     markSeen() // 한 번 보면(닫으면) 다음부터는 저절로 열리지 않는다
     setOpen(false)
@@ -397,8 +393,9 @@ export function HelpButton({ animals, autoOpen = false, lastLabel }) {
   return (
     <>
       <button
+        ref={ref}
         type="button"
-        className={`help-btn${coach ? ' is-lit' : ''}`}
+        className={`btn btn-start help-menu-btn${coach ? ' is-lit' : ''}`}
         aria-label="게임 방법"
         onClick={() => {
           playSfx('tap')
@@ -413,7 +410,7 @@ export function HelpButton({ animals, autoOpen = false, lastLabel }) {
         </svg>
         게임 방법
       </button>
-      {coach && <HelpCoach onClose={() => setCoach(false)} />}
+      {coach && <HelpCoach target={ref} onClose={() => setCoach(false)} />}
       {open && <Tutorial animals={animals} lastLabel={lastLabel} onClose={close} />}
     </>
   )
@@ -421,7 +418,14 @@ export function HelpButton({ animals, autoOpen = false, lastLabel }) {
 
 // 게임 방법 버튼 알려 주기: 화면을 반투명한 검은색으로 덮고(게임 방법 버튼만 위로 올라와 빛난다),
 // 위아래로 살짝씩 움직이는 화살표가 그 버튼을 가리키며 안내 글을 보여 준다. 화면 아무 데나 누르면 닫힌다
-function HelpCoach({ onClose }) {
+// target: 가리킬 게임 방법 버튼. 화살표와 안내 글을 그 버튼 바로 위에 놓는다
+function HelpCoach({ target, onClose }) {
+  const [above, setAbove] = useState(null) // 화면 아래 끝에서 버튼 위쪽 끝까지 (px)
+  useLayoutEffect(() => {
+    const btn = target.current
+    const box = btn?.offsetParent
+    if (btn && box) setAbove(box.clientHeight - btn.offsetTop)
+  }, [target])
   return (
     <div
       className="help-coach"
@@ -433,12 +437,12 @@ function HelpCoach({ onClose }) {
         onClose()
       }}
     >
-      <svg className="help-coach__arrow" viewBox="-1 -1 12 13" aria-hidden="true">
-        {/* 위를 가리키는 화살표 (크림색 + 남보라 테두리) */}
-        <polygon points="5,0 10,5 7,5 7,11 3,11 3,5 0,5" fill="#fff3d6" stroke="#3f3392" strokeWidth="1.2" strokeLinejoin="round" />
+      <svg className="help-coach__arrow" style={{ bottom: above + 10 }} viewBox="-1 -1 12 13" aria-hidden="true">
+        {/* 아래를 가리키는 화살표 (크림색 + 남보라 테두리) */}
+        <polygon points="5,11 10,6 7,6 7,0 3,0 3,6 0,6" fill="#fff3d6" stroke="#3f3392" strokeWidth="1.2" strokeLinejoin="round" />
       </svg>
-      <p className="help-coach__text">
-        오른쪽 위 <b>게임 방법</b> 버튼으로
+      <p className="help-coach__text" style={{ bottom: above + 64 }}>
+        아래 <b>게임 방법</b> 버튼으로
         <br />
         언제든 게임 방법을 다시 볼 수 있어요
       </p>

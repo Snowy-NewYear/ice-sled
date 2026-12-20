@@ -1,7 +1,7 @@
 // 오른쪽 위 톱니바퀴 버튼과 설정 창 (연날리기 게임과 같은 모양·크기)
 // 설정 창: 효과음 크기 · 배경음 크기 (둘 다 슬라이더) → 계속하기
 // 나가는 버튼은 설정 창 밖 왼쪽 위에 있다 (사용자 결정 2026-12-19, 윷놀이와 같게):
-//   시작 화면은 [← 나가기](마을 안일 때만), 게임 화면은 [X](나가기: 로비로)
+//   시작 화면은 위쪽 막대 오른쪽 [나가기](마을 안일 때만), 게임 화면은 왼쪽 위 [X](나가기: 로비로)
 import { useState } from 'react'
 import { getSettings, setSettings, playSfx } from './sound.js'
 import { isInVillage, exitToVillage } from '../net/village.js'
@@ -91,7 +91,9 @@ function SliderRow({ label, value, onChange, onRelease }) {
   )
 }
 
-// 시작 화면 왼쪽 위 [← 나가기]: 마을(눈꽃마을) 안에서 열었을 때만 보인다. 누르면 게임 창을 닫고 마을로
+// 시작 화면 위쪽 막대 오른쪽 [나가기]: 마을(눈꽃마을) 안에서 열었을 때만 보인다. 누르면 게임 창을 닫고 마을로
+// 문 밖으로 나가는 화살표 그림 (o = 칠하는 칸): 왼쪽은 문틀, 오른쪽은 밖을 가리키는 화살표
+const EXIT = 'oooo..... o........ o....o... o.ooooooo o....o... o........ oooo.....'.split(' ')
 export function VillageButton() {
   if (!isInVillage()) return null
   return (
@@ -104,7 +106,12 @@ export function VillageButton() {
         exitToVillage()
       }}
     >
-      ← 나가기
+      <svg viewBox="0 0 9 7" width="18" height="14" aria-hidden="true" shapeRendering="crispEdges">
+        {EXIT.flatMap((row, y) =>
+          [...row].map((ch, x) => (ch === 'o' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" /> : null)),
+        )}
+      </svg>
+      나가기
     </button>
   )
 }
