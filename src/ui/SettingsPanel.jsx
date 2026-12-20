@@ -1,7 +1,7 @@
 // 오른쪽 위 톱니바퀴 버튼과 설정 창 (연날리기 게임과 같은 모양·크기)
 // 설정 창: 효과음 크기 · 배경음 크기 (둘 다 슬라이더) → 계속하기
 // 나가는 버튼은 설정 창 밖 왼쪽 위에 있다 (사용자 결정 2026-12-19, 윷놀이와 같게):
-//   시작 화면은 [← 마을로](마을 안일 때만), 게임 화면은 [←](로비로 돌아가기)
+//   시작 화면은 [← 나가기](마을 안일 때만), 게임 화면은 [X](나가기: 로비로)
 import { useState } from 'react'
 import { getSettings, setSettings, playSfx } from './sound.js'
 import { isInVillage, exitToVillage } from '../net/village.js'
@@ -91,33 +91,34 @@ function SliderRow({ label, value, onChange, onRelease }) {
   )
 }
 
-// 시작 화면 왼쪽 위 [← 마을로]: 마을(눈꽃마을) 안에서 열었을 때만 보인다. 누르면 게임 창을 닫고 마을로
+// 시작 화면 왼쪽 위 [← 나가기]: 마을(눈꽃마을) 안에서 열었을 때만 보인다. 누르면 게임 창을 닫고 마을로
 export function VillageButton() {
   if (!isInVillage()) return null
   return (
     <button
       type="button"
       className="corner-btn village-btn"
-      aria-label="마을로 돌아가기"
+      aria-label="나가기"
       onClick={() => {
         playSfx('tap')
         exitToVillage()
       }}
     >
-      ← 마을로
+      ← 나가기
     </button>
   )
 }
 
-// 게임 화면 왼쪽 위 [←]: 로비(시작 화면)로 돌아가기. 실수로 누를 수 있으니 부르는 쪽에서 한 번 묻는다
-const ARROW = '...o..... ..oo..... .ooooooo. oooooooo. .ooooooo. ..oo..... ...o.....'.split(' ')
+// 게임 화면 왼쪽 위 [X]: 게임에서 나가 로비(시작 화면)로. 실수로 누를 수 있으니 부르는 쪽에서 한 번 묻는다
+// 픽셀 X 모양 (o = 칠하는 칸)
+const CROSS = 'oo.....oo ooo...ooo .ooo.ooo. ..ooooo.. .ooo.ooo. ooo...ooo oo.....oo'.split(' ')
 export function BackButton({ onClick }) {
   return (
     <button
       type="button"
       className="corner-btn back-btn"
-      aria-label="로비로 돌아가기"
-      title="로비로 돌아가기"
+      aria-label="나가기"
+      title="나가기"
       onPointerDown={(e) => e.stopPropagation()} // 게임 화면에서 눌러도 얼음판 탭으로 치지 않게
       onClick={() => {
         playSfx('tap')
@@ -125,7 +126,7 @@ export function BackButton({ onClick }) {
       }}
     >
       <svg viewBox="0 0 9 7" width="20" height="16" aria-hidden="true" shapeRendering="crispEdges">
-        {ARROW.flatMap((row, y) =>
+        {CROSS.flatMap((row, y) =>
           [...row].map((ch, x) => (ch === 'o' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" /> : null)),
         )}
       </svg>

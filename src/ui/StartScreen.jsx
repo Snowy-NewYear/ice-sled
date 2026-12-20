@@ -1,7 +1,7 @@
 // 시작 화면: 연못 배경 + 제목 로고 + 과녁 + 내 동물이 탄 썰매 + "친구와 하기" / "컴퓨터와 하기"
 // 오른쪽 위 톱니바퀴: 효과음·배경음 설정 (SettingsPanel.jsx)
 // 그 왼쪽 [게임 방법]: 처음 들어온 사람에게는 저절로 열린다 (Tutorial.jsx)
-// 왼쪽 위 [← 마을로]: 마을 안에서 열었을 때만 (SettingsPanel.jsx)
+// 왼쪽 위 [← 나가기]: 마을 안에서 열었을 때만 (SettingsPanel.jsx)
 // 배경은 세로 화면이면 start-mobile, 가로 화면이면 start-pc 그림 (App.css의 .start)
 import { useEffect, useRef, useState } from 'react'
 import SettingsButton, { VillageButton } from './SettingsPanel.jsx'

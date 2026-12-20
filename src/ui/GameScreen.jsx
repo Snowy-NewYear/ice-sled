@@ -30,7 +30,7 @@ function nextTime(base, period, min) {
   return t
 }
 
-// onHome: 왼쪽 위 [←] 로비로 돌아가기 (한 번 묻고 시작 화면으로)
+// onHome: 왼쪽 위 [X] 나가기: 로비로 돌아가기 (한 번 묻고 시작 화면으로)
 export default function GameScreen({ mode, names, animals, onEnd, onHome }) {
   // 경기 상태 (점수판·안내 글을 다시 그릴 때 쓴다)
   const [match, setMatch] = useState(() => createMatch())
