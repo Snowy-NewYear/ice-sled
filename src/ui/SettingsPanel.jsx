@@ -93,7 +93,8 @@ function SliderRow({ label, value, onChange, onRelease }) {
 
 // 시작 화면 위쪽 막대 오른쪽 [나가기]: 마을(눈꽃마을) 안에서 열었을 때만 보인다. 누르면 게임 창을 닫고 마을로
 // 문 밖으로 나가는 화살표 그림 (o = 칠하는 칸): 왼쪽은 문틀, 오른쪽은 밖을 가리키는 화살표
-const EXIT = 'oooo..... o........ o....o... o.ooooooo o....o... o........ oooo.....'.split(' ')
+// 화살촉은 꽉 찬 세모 (예전 세로 점 3개는 '+'를 늘린 것처럼 보였다. 윷놀이와 같은 그림으로 통일, 수정 요청 2026-12-21)
+const EXIT = 'oooo..... o.....o.. o.....oo. o.ooooooo o.....oo. o.....o.. oooo.....'.split(' ')
 export function VillageButton() {
   if (!isInVillage()) return null
   return (
