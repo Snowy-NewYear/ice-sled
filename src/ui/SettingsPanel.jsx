@@ -117,11 +117,14 @@ export function VillageButton() {
   )
 }
 
-// 게임 화면 오른쪽 위 [X]: 게임에서 나가 로비(시작 화면)로. 실수로 누를 수 있으니 부르는 쪽에서 한 번 묻는다
+// 게임 화면 오른쪽 위 [X]: 게임에서 나가 로비(시작 화면)로. 실수로 누를 수 있으니 누르면 확인 창으로 한 번 묻는다
+// onLeave: 확인 창에서 [나가기]를 눌렀을 때 부른다
 // 픽셀 X 모양 (o = 칠하는 칸)
 const CROSS = 'oo.....oo ooo...ooo .ooo.ooo. ..ooooo.. .ooo.ooo. ooo...ooo oo.....oo'.split(' ')
-export function BackButton({ onClick }) {
+export function BackButton({ onLeave }) {
+  const [asking, setAsking] = useState(false) // 확인 창이 열려 있는지
   return (
+    <>
     <button
       type="button"
       className="corner-btn back-btn"
@@ -130,7 +133,7 @@ export function BackButton({ onClick }) {
       onPointerDown={(e) => e.stopPropagation()} // 게임 화면에서 눌러도 얼음판 탭으로 치지 않게
       onClick={() => {
         playSfx('tap')
-        onClick()
+        setAsking(true)
       }}
     >
       <svg viewBox="0 0 9 7" width="20" height="16" aria-hidden="true" shapeRendering="crispEdges">
@@ -139,5 +142,33 @@ export function BackButton({ onClick }) {
         )}
       </svg>
     </button>
+    {asking && <LeaveConfirm onLeave={onLeave} onStay={() => setAsking(false)} />}
+    </>
+  )
+}
+
+// 나가기 확인 창: 설정 창과 같은 크림색 카드 (수정 요청 2026-12-21: 아이폰 기본 알림 창 대신)
+function LeaveConfirm({ onLeave, onStay }) {
+  return (
+    <div
+      className="settings-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="게임에서 나가기"
+      onPointerDown={(e) => e.stopPropagation()} // 창을 눌러도 뒤의 게임이 탭으로 받지 않게
+    >
+      <div className="settings-card">
+        <h2 className="settings-title">게임에서 나갈까요?</h2>
+        <p className="leave-text">나가면 패배로 처리돼요</p>
+        <div className="settings-actions leave-actions">
+          <button type="button" className="v-btn" onClick={() => { playSfx('tap'); onLeave() }}>
+            나가기
+          </button>
+          <button type="button" className="v-btn v-btn--main" onClick={() => { playSfx('tap'); onStay() }}>
+            계속하기
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }

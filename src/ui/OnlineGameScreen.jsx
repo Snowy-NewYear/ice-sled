@@ -18,7 +18,7 @@ import { newlyFallen, fallingFrames, pruneFalling } from './falling.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 import { mySide } from '../net/perspective.js'
 import { myName, iGa } from '../net/nickname.js'
-import { ScoreBoard, RoundBanner, LaneInfo } from './GameScreen.jsx'
+import { ScoreBoard, RoundBanner, LaneInfo, FirstThrow, aimGuide } from './GameScreen.jsx'
 
 // 내가 직접 조준할 차례인지 (컴퓨터가 대신 두는 중이면 아니다)
 const isMyAim = (v) => v.match.phase === 'aim' && v.match.current === 0 && !v.standIn && v.stage !== null
@@ -182,9 +182,8 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     }
   }
 
-  // 왼쪽 위 [X] 나가기(로비로): 한 번 물어본 뒤 나간다
+  // 오른쪽 위 [X] 나가기(로비로): 확인 창에서 [나가기]를 누르면 나간다
   function handleLeave() {
-    if (!window.confirm('게임에서 나갈까요? 나가면 패배로 처리돼요')) return
     send('game:leave')
     onLeave()
   }
@@ -193,7 +192,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
   const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
-      <BackButton onClick={handleLeave} />
+      <BackButton onLeave={handleLeave} />
       <SettingsButton />
       <ScoreBoard match={match} names={names} />
       {seconds !== null && (
@@ -202,6 +201,7 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
         </div>
       )}
       {match.phase === 'roundOver' && <RoundBanner match={match} names={names} animals={animals} />}
+      <FirstThrow match={match} names={names} animals={animals} />
     </PondSheet>
   )
 }
@@ -213,7 +213,7 @@ function hintText(view, names, stage, throwing) {
   if (throwing?.standIn) return throwing.away ? '컴퓨터가 대신 던져요' : '시간 초과! 컴퓨터가 대신 던져요'
   if (throwing || match.phase === 'moving') return '쓩~'
   if (match.phase !== 'aim') return '' // 라운드 끝, 경기 끝: 알림 띠만 보여 준다
-  if (isMyAim(view)) return stage === 'power' ? '게이지를 보고 탭! (힘)' : '화살표를 보고 탭! (방향)'
+  if (isMyAim(view)) return aimGuide(stage) // 얼음 길 가운데에 크게
   // 차례 사람이 끊겼거나 나갔으면 컴퓨터가 조준한다
   if (view.seats[match.current].status !== 'playing') return '컴퓨터가 조준 중…'
   const who = names[match.current]

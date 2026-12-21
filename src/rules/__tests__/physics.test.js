@@ -30,9 +30,9 @@ test('최대 힘으로 곧게 던지면 위쪽 끝으로 떨어져 사라진다'
   expect(final).toHaveLength(0)
 })
 
-test('떨어지는 줄은 과녁 바깥 원의 위쪽 끝(20칸)이다', () => {
+test('떨어지는 줄은 과녁 바깥 원의 위쪽 끝(40칸)이다', () => {
   expect(FALL_LINE).toBe(TARGET.y - TARGET.rings[0])
-  expect(FALL_LINE).toBe(20)
+  expect(FALL_LINE).toBe(40)
 })
 
 test('가운데가 떨어지는 줄을 넘으면 바로 빠지고, 줄 안쪽에 멈추면 남는다', () => {
@@ -89,9 +89,9 @@ test('step은 입력 배열을 바꾸지 않는다', () => {
 })
 
 test('과녁 안 판정은 바깥 원(반지름 50)까지', () => {
-  expect(inTarget({ x: 50, y: 70 })).toBe(true)
-  expect(inTarget({ x: 50, y: 120 })).toBe(true)
-  expect(inTarget({ x: 50, y: 121 })).toBe(false)
+  expect(inTarget({ x: 50, y: TARGET.y })).toBe(true)
+  expect(inTarget({ x: 50, y: TARGET.y + 50 })).toBe(true)
+  expect(inTarget({ x: 50, y: TARGET.y + 51 })).toBe(false)
 })
 
 test('simulateTimed: 멈춘 썰매 자리는 simulate와 같고, 걸린 시간은 걸음 수 x DT', () => {

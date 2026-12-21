@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react'
 import { createMatch, throwSled, finishThrow, nextRound } from '../rules/match.js'
 import { step, isSettled } from '../rules/physics.js'
-import { DT, SHEET, START } from '../rules/sheet.js'
+import { DT, SHEET, START, SLEDS_PER_ROUND, SHOOTOUT_SLEDS } from '../rules/sheet.js'
 import { chooseShot } from '../rules/bot.js'
 import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
@@ -157,10 +157,11 @@ export default function GameScreen({ mode, names, animals, onEnd, onHome }) {
   const hint = hintText(match, names, stageView, mode) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
     <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
-      <BackButton onClick={() => window.confirm('게임에서 나갈까요? 나가면 패배로 처리돼요') && onHome()} />
+      <BackButton onLeave={onHome} />
       <SettingsButton />
       <ScoreBoard match={match} names={names} />
       {match.phase === 'roundOver' && <RoundBanner match={match} names={names} animals={animals} />}
+      <FirstThrow match={match} names={names} animals={animals} />
     </PondSheet>
   )
 }
@@ -172,9 +173,13 @@ function hintText(match, names, stage, mode) {
   if (match.phase === 'roundOver') return '화면을 누르면 다음 라운드'
   if (match.phase === 'matchOver') return ''
   if (mode === 'computer' && match.current === 1) return '컴퓨터가 조준하는 중…'
-  const turn = mode === 'friend' ? `${who} 차례 · ` : ''
-  return stage === 'power' ? `${turn}게이지를 보고 탭! (힘)` : `${turn}화살표를 보고 탭! (방향)`
+  // 조준 안내는 얼음 길 가운데에 크게 (PondSheet). 한 폰으로 둘이 하면 누구 차례인지도 위에
+  return { ...aimGuide(stage), who: mode === 'friend' ? `${who} 차례` : undefined }
 }
+
+// 내가 조준할 때 얼음 길 가운데 안내 (수정 요청 2026-12-21). 온라인 화면도 같이 쓴다
+export const aimGuide = (stage) =>
+  stage === 'power' ? { title: '힘 조절', text: '게이지를 보고\n터치하세요!' } : { title: '방향 조절', text: '화살표를 보고\n터치하세요!' }
 
 // 위쪽 점수판: 두 사람 이름, 승수, 남은 썰매, 라운드
 export function ScoreBoard({ match, names }) {
@@ -241,6 +246,23 @@ export function LaneInfo({ match, L, animals }) {
         </div>
       ))}
     </>
+  )
+}
+
+// 라운드를 시작할 때 "○○ 먼저 던져요" 카드를 잠깐 띄운다 (CSS가 1.6초 뒤 저절로 숨긴다)
+// 아직 아무도 안 던졌을 때만 그린다. 라운드마다 key가 바뀌어 새로 튀어나온다 (수정 요청 2026-12-21)
+export function FirstThrow({ match, names, animals }) {
+  const full = match.shootout ? SHOOTOUT_SLEDS : SLEDS_PER_ROUND
+  if (match.phase !== 'aim' || match.left[0] !== full || match.left[1] !== full) return null
+  const p = match.first
+  return (
+    <div key={match.round} className="round-pop first-pop" role="status" style={{ '--c': COLORS[p].body, '--cd': COLORS[p].dark }}>
+      <div className="round-pop-tag">{roundName(match.round)}</div>
+      <div className="round-pop-faces">
+        <AnimalFace animal={animals[p]} size={64} />
+      </div>
+      <div className="round-pop-text">{names[p]} 먼저 던져요</div>
+    </div>
   )
 }
 

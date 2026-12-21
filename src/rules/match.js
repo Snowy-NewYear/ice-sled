@@ -98,11 +98,13 @@ export function finishThrow(state, settledSleds) {
   }
 }
 
-// 다음 라운드를 시작한다: 얼음판을 비우고, 전 라운드에서 진 사람이 먼저 (무승부면 무작위)
-export function nextRound(state, random = Math.random) {
+// 다음 라운드를 시작한다: 얼음판을 비우고, 전 라운드에서 이긴 사람이 먼저 던진다.
+// 마지막에 던지는 쪽이 유리해서, 진 사람이 뒷순서를 갖는다 (무승부면 앞 라운드와 순서를 바꾼다)
+// (수정 요청 2026-12-21: 예전에는 진 사람이 먼저 던져서 오히려 불리했다)
+export function nextRound(state) {
   if (state.phase !== 'roundOver') return state
   const last = state.history[state.history.length - 1]
-  const first = last.winner === null ? pick(random) : other(last.winner)
+  const first = last.winner === null ? other(state.first) : last.winner
   const round = state.round + 1
   const shootout = round > NORMAL_ROUNDS
   const n = shootout ? SHOOTOUT_SLEDS : SLEDS_PER_ROUND

@@ -16,7 +16,7 @@ export const BG_STYLE = { '--bg-mobile': 'url(art/start-mobile.webp)', '--bg-pc'
 
 export default function StartScreen({ animal, onStart }) {
   return (
-    <div className="menu start" style={BG_STYLE}>
+    <div className="menu start lobby" style={BG_STYLE}>
       <header className="start-bar">
         <SettingsButton />
         <h1 className="start-bar__title">얼음 썰매</h1>

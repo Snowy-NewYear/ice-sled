@@ -121,7 +121,7 @@ export function createGame({
     if (match.phase === 'roundOver') {
       timer = setTimeout(() => {
         timer = null
-        match = nextRound(match, random)
+        match = nextRound(match)
         beginAim()
       }, roundPauseMs)
       onUpdate(view())

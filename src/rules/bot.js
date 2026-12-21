@@ -12,6 +12,10 @@ import { inTarget, distanceToCenter, MAX_ANGLE, TARGET } from './sheet.js'
 const COARSE = { angleStep: 2.5, powerStep: 0.05 }
 const FINE = { angleStep: 0.5, powerStep: 0.01, angleSpan: 1.25, powerSpan: 0.025 }
 const POWER_MIN = 0.5
+// 컴퓨터가 찾아보는 각도 범위 (사람은 ±40°까지 쏠 수 있다)
+// 과녁을 아래로 내린 뒤(2026-12-21) 컴퓨터가 ±40° 끝에서 벽을 맞혀 넣는 샷만 골랐다. 그 샷은 빗나가도 각도가 ±40°에
+// 막혀서 잘 들어가서, 컴퓨터가 너무 잘했다 (과녁 안 약 64%). 끝 10°를 빼서 예전 실력(약 30~35%)으로 맞췄다
+const BOT_ANGLE = 30
 
 // 빗나감 크기 (한 가지 실력): 각도 ±10°, 힘 ±0.15
 // ("컴퓨터가 너무 잘한다"는 피드백으로 두 번 키웠다: ±2°·±0.03 → ±5°·±0.08 → 지금.
@@ -19,10 +23,9 @@ const POWER_MIN = 0.5
 const BOT_MISS = { angle: 20, power: 0.3 }
 
 // 대신 던지기(시간 초과·끊김·나가기)의 빗나감: "컴퓨터와 하기"보다 훨씬 약하게 던진다.
-// 빈 얼음판에서 과녁에 넣는 비율을 10% 안팎으로 맞췄다 (시드 있는 무작위 200번 측정):
-//   BOT_MISS 약 35%, STAND_IN_MISS(각도 ±20°, 힘 ±1: 빗나감 값의 절반이 양쪽으로 퍼진다) 약 10%
-// 각도는 어차피 ±40°로 잘리니 각도 빗나감만 키워서는 35%에서 더 안 내려가서, 힘 빗나감을 크게 잡았다
-const STAND_IN_MISS = { angle: 40, power: 2 }
+// 빈 얼음판에서 과녁에 넣는 비율을 10% 안팎으로 맞췄다 (시드 있는 무작위 200번 측정, 과녁을 내린 2026-12-21 다시 맞춤):
+//   BOT_MISS 약 30%, STAND_IN_MISS(각도 ±20°, 힘 ±0.5: 빗나감 값의 절반이 양쪽으로 퍼진다) 약 10%
+const STAND_IN_MISS = { angle: 40, power: 1 }
 
 export { BOT_MISS, STAND_IN_MISS }
 
@@ -68,7 +71,7 @@ export function chooseShot(state, random = Math.random, miss = BOT_MISS) {
   const me = state.current
   // 1) 넓게 찾기
   let found = search(state, me,
-    [-MAX_ANGLE, MAX_ANGLE, COARSE.angleStep], [POWER_MIN, 1, COARSE.powerStep],
+    [-BOT_ANGLE, BOT_ANGLE, COARSE.angleStep], [POWER_MIN, 1, COARSE.powerStep],
     { shot: { angle: 0, power: 0.8 }, score: -Infinity })
   // 2) 가장 좋은 샷 둘레를 좁게 찾기
   const { angle: a, power: p } = found.shot

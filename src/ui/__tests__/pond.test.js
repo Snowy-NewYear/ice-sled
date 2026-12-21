@@ -59,10 +59,11 @@ describe('pondLayout: 화면 크기에 맞춘 배경과 얼음판 위치', () =>
     }
   })
 
-  it('두 그림 모두 썰매가 떨어지는 줄(20칸)이 그림 속 얼음 끝(담장 아래)과 맞는다', () => {
+  // 과녁을 내린 뒤(2026-12-21) 떨어지는 줄은 그림 속 얼음 끝보다 아래, 얼음 위에 있다 (그 위는 drawSheet가 어둡게 칠한다)
+  it('두 그림 모두 썰매가 떨어지는 줄이 그림 속 얼음 끝(담장 아래)보다 아래, 얼음 위에 있다', () => {
     for (const bg of Object.values(POND)) {
       const fallLineInArt = bg.laneTop + (bg.laneW / SHEET.width) * FALL_LINE
-      expect(Math.abs(fallLineInArt - bg.iceTop)).toBeLessThan(2) // 그림 픽셀 2칸 이내
+      expect(fallLineInArt).toBeGreaterThan(bg.iceTop)
     }
   })
 })

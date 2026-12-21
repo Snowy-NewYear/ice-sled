@@ -3,7 +3,7 @@
 // 연못 배경 그림은 캔버스 뒤에 CSS로 깐다 (PondSheet.jsx, pond.js). 캔버스는 투명하다.
 // 동물 그림(public/art/animals.png)은 눈꽃마을 맵 그림으로 만들었다 (scripts/make_art.py).
 // 작은 캔버스에 그린 뒤 CSS로 늘려서(image-rendering: pixelated) 픽셀아트처럼 보이게 한다.
-import { SHEET, TARGET, START, SLED_RADIUS, MAX_ANGLE } from '../rules/sheet.js'
+import { SHEET, TARGET, START, SLED_RADIUS, MAX_ANGLE, FALL_LINE } from '../rules/sheet.js'
 import { ANIMALS } from '../net/character.js'
 
 // 캔버스 크기: 1칸 = 2픽셀
@@ -138,6 +138,16 @@ function drawAim(ctx, aim, scale) {
   }
 }
 
+// 떨어지는 곳: 과녁 위쪽 끝(FALL_LINE)부터 판 맨 위까지 어둡게 칠하고, 경계에 도트 점선을 긋는다
+// (과녁을 아래로 내리면서 과녁 위에 얼음이 남아서, 썰매가 어디서 떨어지는지 보이게. 수정 요청 2026-12-21)
+function drawFallZone(ctx, scale) {
+  const y = FALL_LINE * scale
+  ctx.fillStyle = 'rgba(40, 70, 140, 0.28)'
+  ctx.fillRect(0, 0, LANE.width, y)
+  ctx.fillStyle = '#3f4f8f'
+  for (let x = 0; x < LANE.width; x += 8) ctx.fillRect(x, y - 2, 4, 2) // 4px 칠하고 4px 띄우기
+}
+
 // 과녁: 보내 준 그림처럼 흰 바깥 원(남색 테두리), 분홍 가운데 원, 진분홍 중심에 흰 별
 function drawTarget(ctx, scale) {
   const cx = TARGET.x * scale
@@ -185,6 +195,7 @@ function drawFallingSled(ctx, f, animal) {
 export function drawSheet(ctx, { sleds, aim, animals, falling = [] }) {
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, LANE.width, LANE.height) // 투명하게 지워서 뒤의 배경 그림이 보이게
+  drawFallZone(ctx, SCALE)
   drawTarget(ctx, SCALE)
   // 위쪽에 있는 썰매부터 그려야 아래 썰매의 동물이 위 썰매를 자연스럽게 가린다
   const list = [...sleds]

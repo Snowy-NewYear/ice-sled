@@ -104,8 +104,12 @@ function RoomWaiting({ room, send }) {
   else if (other) text = `${who(other.name)} 들어왔어요!`
 
   return (
-    <div className="menu start room" style={BG_STYLE}>
-      <h1 className="title title-small">방 코드</h1>
+    // 로비와 같은 틀: 위쪽 보라색 막대에 제목, 아래에 카드·과녁·썰매·버튼 (수정 요청 2026-12-21)
+    <div className="menu start lobby room" style={BG_STYLE}>
+      <header className="start-bar">
+        <h1 className="start-bar__title">방 코드</h1>
+      </header>
+      <div className="lobby-gap" />
       <div className="card room-card">
         <div className="room-code-row">
           <div className="room-code">{room.code}</div>
@@ -177,9 +181,16 @@ function Entrance({ roomError, send, onBack }) {
   }
 
   return (
-    <div className="menu start" style={BG_STYLE}>
-      <h1 className="title title-small">친구와 하기</h1>
-      <button className="btn" onClick={() => send('room:create')}>방 만들기</button>
+    // 로비와 같은 틀: 위쪽 보라색 막대 + 로고·과녁·썰매 + 아래 크림색 버튼들 (수정 요청 2026-12-21)
+    <div className="menu start lobby" style={BG_STYLE}>
+      <header className="start-bar">
+        <h1 className="start-bar__title">친구와 하기</h1>
+      </header>
+      <img className="start-logo" src="art/logo.webp" alt="" />
+      <TargetPicture />
+      <SledPicture animal={myAnimal()} />
+      <div className="start-menu">
+      <button className="btn btn-start" onClick={() => send('room:create')}>방 만들기</button>
       <form className="card join-card" onSubmit={join}>
         <div className="join-label">친구 방에 들어가기</div>
         <input
@@ -189,15 +200,17 @@ function Entrance({ roomError, send, onBack }) {
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
+          placeholder="코드 입력"
           onChange={(e) => {
             setCode(e.target.value.toUpperCase())
             setShowError(false) // 코드를 고치면 이전 오류 문구는 지운다
           }}
         />
         {showError && roomError && <div className="code-error">{ROOM_ERRORS[roomError]}</div>}
-        <button className="btn btn-small" type="submit">들어가기</button>
+        <button className="btn btn-start btn-small" type="submit">들어가기</button>
       </form>
-      <button className="btn btn-sub" onClick={onBack}>뒤로</button>
+      <button className="btn btn-start" onClick={onBack}>← 뒤로</button>
+      </div>
     </div>
   )
 }

@@ -3,9 +3,11 @@
 import { useRef, useState, useLayoutEffect } from 'react'
 import { pondLayout } from './pond.js'
 import { LANE } from './drawSheet.js'
-import { SHEET, START } from '../rules/sheet.js'
+import { SHEET, START, TARGET } from '../rules/sheet.js'
 
 // overlay: 얼음판 자리(L)에 맞춰 얹을 것을 그리는 함수 (휴대폰의 라운드·남은 썰매 표시)
+// hint: 글자면 아래쪽 안내 띠. { title, text, who } 모양이면 내가 조준할 차례라 얼음 길 가운데에 크게 보여 준다
+//   (수정 요청 2026-12-21: "방향 조절 / 화살표를 보고 터치하세요!"처럼 가운데로)
 export default function PondSheet({ canvasRef, hint, onPointerDown, overlay, children }) {
   const boxRef = useRef(null)
   const [box, setBox] = useState(null) // 화면 크기 (창 크기가 바뀌면 다시 잰다)
@@ -26,6 +28,9 @@ export default function PondSheet({ canvasRef, hint, onPointerDown, overlay, chi
     : L.kind === 'mobile'
       ? { top: L.lane.top + L.lane.height + 8 * L.s, bottom: 'auto' }
       : { top: fanTop - 12, bottom: 'auto', transform: 'translateY(-100%)' }
+  // 가운데 안내 자리: 과녁 아래 끝과 조준 부채꼴 꼭대기 사이 한가운데 (얼음판 칸 → 화면 픽셀)
+  const guideTop = L && L.lane.top + ((TARGET.y + TARGET.rings[0] + START.y - 56) / 2) * (L.lane.width / SHEET.width)
+  const big = hint && typeof hint === 'object'
   return (
     <div
       ref={boxRef}
@@ -60,7 +65,14 @@ export default function PondSheet({ canvasRef, hint, onPointerDown, overlay, chi
       )}
       {L && overlay?.(L)}
       {children}
-      {hint && <p className="hint" style={hintStyle}>{hint}</p>}
+      {hint && !big && <p className="hint" style={hintStyle}>{hint}</p>}
+      {big && L && (
+        <div className="aim-guide" role="status" style={{ left: L.lane.left + L.lane.width / 2, top: guideTop }}>
+          {hint.who && <div className="aim-guide__who">{hint.who}</div>}
+          <div className="aim-guide__title">{hint.title}</div>
+          <div className="aim-guide__text">{hint.text}</div>
+        </div>
+      )}
     </div>
   )
 }
