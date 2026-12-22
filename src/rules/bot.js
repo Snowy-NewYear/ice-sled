@@ -4,7 +4,7 @@
 // 방법: 여러 각도와 힘을 미리 던져 본다(simulate). 결과마다 점수를 매겨서 가장 좋은 샷을 고르고,
 // 사람처럼 손이 약간 빗나가게 작은 흔들림을 더한다. 흔들림 크기가 곧 컴퓨터의 실력이다.
 import { launch, simulate } from './physics.js'
-import { inTarget, distanceToCenter, MAX_ANGLE, TARGET } from './sheet.js'
+import { inTarget, distanceToCenter, MAX_ANGLE, TARGET, SLED_RADIUS } from './sheet.js'
 
 // 미리 던져 볼 후보 (두 번에 나눠 찾는다. 한 번에 촘촘히 다 해 보면 폰에서 화면이 멈춘다)
 //  1) 넓게: 각도 2.5° 간격, 힘 0.5 ~ 1을 0.05 간격 (그보다 약하면 과녁까지 못 간다)
@@ -25,6 +25,7 @@ const BOT_MISS = { angle: 20, power: 0.3 }
 // 대신 던지기(시간 초과·끊김·나가기)의 빗나감: "컴퓨터와 하기"보다 훨씬 약하게 던진다.
 // 빈 얼음판에서 과녁에 넣는 비율을 10% 안팎으로 맞췄다 (시드 있는 무작위 200번 측정, 과녁을 내린 2026-12-21 다시 맞춤):
 //   BOT_MISS 약 30%, STAND_IN_MISS(각도 ±20°, 힘 ±0.5: 빗나감 값의 절반이 양쪽으로 퍼진다) 약 10%
+// (2026-12-22 과녁에 걸치기만 해도 안으로 치게 바꾼 뒤: BOT_MISS 약 37%, STAND_IN_MISS 약 11%. 사람도 똑같이 넓어져서 그대로 둠)
 const STAND_IN_MISS = { angle: 40, power: 1 }
 
 export { BOT_MISS, STAND_IN_MISS }
@@ -33,7 +34,7 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
 
 // 어떤 사람의 과녁 안 썰매 중 가장 가까운 거리 (없으면 과녁 바깥 원 거리보다 먼 값)
 function bestDistance(sleds, owner) {
-  const far = TARGET.rings[0] + 1
+  const far = TARGET.rings[0] + SLED_RADIUS + 1
   return sleds
     .filter((s) => s.owner === owner && inTarget(s))
     .reduce((best, s) => Math.min(best, distanceToCenter(s)), far)

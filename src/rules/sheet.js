@@ -55,7 +55,9 @@ export function distanceToCenter(sled) {
   return Math.hypot(sled.x - TARGET.x, sled.y - TARGET.y)
 }
 
-// 썰매 가운데 점이 과녁 바깥 원 안에 있는지
+// 썰매가 과녁 바깥 원에 조금이라도 걸쳐 있는지 (컬링과 같은 규칙)
+// (사용자 피드백 2026-12-22: 예전에는 썰매 가운데 점만 봐서, 흰 부분에 걸친 썰매가 눈으로는 안인데 밖으로 판정됐다)
+// 누가 더 가까운지는 그대로 썰매 가운데 점과 과녁 중심 사이 거리로 잰다
 export function inTarget(sled) {
-  return distanceToCenter(sled) <= TARGET.rings[0]
+  return distanceToCenter(sled) <= TARGET.rings[0] + SLED_RADIUS
 }

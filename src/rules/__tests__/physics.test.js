@@ -90,8 +90,9 @@ test('step은 입력 배열을 바꾸지 않는다', () => {
 
 test('과녁 안 판정은 바깥 원(반지름 50)까지', () => {
   expect(inTarget({ x: 50, y: TARGET.y })).toBe(true)
-  expect(inTarget({ x: 50, y: TARGET.y + 50 })).toBe(true)
-  expect(inTarget({ x: 50, y: TARGET.y + 51 })).toBe(false)
+  // 썰매가 바깥 원에 조금이라도 걸치면 안 (가운데 점이 원 밖이어도 썰매 반지름만큼은 봐준다)
+  expect(inTarget({ x: 50, y: TARGET.y + 50 + SLED_RADIUS })).toBe(true)
+  expect(inTarget({ x: 50, y: TARGET.y + 51 + SLED_RADIUS })).toBe(false)
 })
 
 test('simulateTimed: 멈춘 썰매 자리는 simulate와 같고, 걸린 시간은 걸음 수 x DT', () => {
