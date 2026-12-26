@@ -3,6 +3,7 @@
 // 글씨·버튼 뒤에 깔리고, 누르는 것은 막지 않는다 (pointer-events: none)
 import { useEffect, useRef } from 'react'
 import { ANIMALS } from '../net/character.js'
+import { drawLook, realAnimal } from '../net/look.js'
 import { FACES, SLED_H, SLED_W, nextGap, pickSled, sledAt } from './parade.js'
 
 // 그림 불러오기 (페이지 주소 기준)
@@ -66,8 +67,9 @@ export default function SledParade({ first }) {
       // 썰매 (마을 연못과 같은 자리 맞춤: 썰매 위에 동물이 앉는다)
       ctx.drawImage(sleds, 0, s.sled * SLED_H, SLED_W, SLED_H, px - 17, py - 6, SLED_W, SLED_H)
       // 동물: 가는 쪽을 본다. 가끔 살짝 들썩
-      const row = Math.max(0, ANIMALS.indexOf(s.animal))
+      const row = Math.max(0, ANIMALS.indexOf(realAnimal(s.animal)))
       const bob = Math.sin(s.age * 9) > 0.6 ? -1 : 0
+      if (drawLook(ctx, s.animal, FACES[s.dir], 0, px - 16, py - 28 + bob)) return // 나: 마을에서 입은 옷까지
       ctx.drawImage(animals, FACES[s.dir] * 32, row * 32, 32, 32, px - 16, py - 28 + bob, 32, 32)
     }
 

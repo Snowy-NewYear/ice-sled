@@ -6,19 +6,24 @@
 // (사용자 피드백 2026-12-18: "승리 화면이 너무 못생김")
 import { BG_STYLE } from './StartScreen.jsx'
 import { ANIMALS, rivalAnimal } from '../net/character.js'
+import { lookTop, realAnimal } from '../net/look.js'
 import { AnimalFace, Crown, HEAD_TOP, Sparkle, SweatDrop, roundName } from './Badges.jsx'
 import { playSfx } from './sound.js'
 
 // 큰 동물 그림 크기: 32칸 그림을 3배로
 const HERO = 96
 
-export default function ResultScreen({ match, names, animal, animals = [animal, rivalAnimal(animal)], onAgain, onHome }) {
+export default function ResultScreen({ match, names, animal, animals = [animal, rivalAnimal(realAnimal(animal))], onAgain, onHome }) {
   const kind = match.winner === null ? 'draw' : match.winner === 0 ? 'win' : 'lose'
   const title = { win: '승리!', lose: '아쉬운 패배', draw: '무승부' }[kind]
   // 이긴 라운드 수 (승부차기 포함)
   const wins = [0, 1].map((p) => match.history.filter((h) => h.winner === p).length)
   // 왕관은 머리 꼭대기에 조금 겹치게 얹는다
-  const head = HEAD_TOP[Math.max(0, ANIMALS.indexOf(animals[0]))] * (HERO / 32)
+  // (모자를 썼으면 모자 꼭대기에. 모자가 솟은 만큼 리본과 떨어지게 내린다)
+  const bare = HEAD_TOP[Math.max(0, ANIMALS.indexOf(realAnimal(animals[0])))]
+  const top = lookTop(animals[0]) ?? bare
+  const head = top * (HERO / 32)
+  const room = Math.max(0, Math.min(bare, 1) - top) * (HERO / 32)
   return (
     <div className="menu start result" style={BG_STYLE}>
       <div className="card result-card">
@@ -29,7 +34,7 @@ export default function ResultScreen({ match, names, animal, animals = [animal, 
           <i className="ribbon-tail right" />
         </div>
         {/* 내 동물 앞모습: 이기면 왕관 + 반짝이, 지면 땀방울 */}
-        <div className={`result-hero ${kind}`}>
+        <div className={`result-hero ${kind}`} style={room ? { marginTop: 34 + room } : undefined}>
           <AnimalFace animal={animals[0]} size={HERO} />
           {kind === 'win' && (
             <>
@@ -43,7 +48,7 @@ export default function ResultScreen({ match, names, animal, animals = [animal, 
             </>
           )}
           {kind === 'lose' && (
-            <span className="result-sweat" style={{ top: head + 6 }}>
+            <span className="result-sweat" style={{ top: Math.max(head, bare * (HERO / 32)) + 6 }}>
               <SweatDrop />
             </span>
           )}

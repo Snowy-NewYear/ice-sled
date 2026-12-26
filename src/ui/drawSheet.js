@@ -5,6 +5,7 @@
 // 작은 캔버스에 그린 뒤 CSS로 늘려서(image-rendering: pixelated) 픽셀아트처럼 보이게 한다.
 import { SHEET, TARGET, START, SLED_RADIUS, MAX_ANGLE, FALL_LINE } from '../rules/sheet.js'
 import { ANIMALS } from '../net/character.js'
+import { drawLook, realAnimal } from '../net/look.js'
 
 // 캔버스 크기: 1칸 = 2픽셀
 const SCALE = 2
@@ -53,8 +54,9 @@ export function drawSled(ctx, sled, animal, scale) {
   // 타고 있는 동물 (32×32 뒷모습을 1.5배인 48×48로): 썰매 위에 앉은 것처럼 조금 위로
   // animal이 null이면 빈 썰매 (친구와 하기 방에서 친구를 기다릴 때)
   if (animal === null) return
+  if (drawLook(ctx, animal, 3, 1, x - 24, y - 38, 1.5)) return // 나: 마을에서 입은 옷까지 (뒷모습)
   const sheet = image('animals')
-  const row = Math.max(0, ANIMALS.indexOf(animal))
+  const row = Math.max(0, ANIMALS.indexOf(realAnimal(animal)))
   if (sheet) ctx.drawImage(sheet, 0, row * 32, 32, 32, x - 24, y - 38, 48, 48)
 }
 

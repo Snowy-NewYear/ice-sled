@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import SettingsButton, { VillageButton } from './SettingsPanel.jsx'
 import { HelpButton } from './Tutorial.jsx'
 import { rivalAnimal } from '../net/character.js'
+import { realAnimal } from '../net/look.js'
 import { playSfx } from './sound.js'
 import { drawSled } from './drawSheet.js'
 import { loginEnabled, myRecord } from '../net/auth.js'
@@ -28,7 +29,7 @@ export default function StartScreen({ animal, onStart }) {
       {/* 과녁 안내 글과 로그인 안내 글은 뺐다 (수정 요청 2026-12-20). 로그인한 사람의 승률만 보여 준다 */}
       <div className="start-menu">
         <MyRecord />
-        <HelpButton animals={[animal, rivalAnimal(animal)]} autoOpen />
+        <HelpButton animals={[animal, rivalAnimal(realAnimal(animal))]} autoOpen />
         <button className="btn btn-start" onClick={() => { playSfx('tap'); onStart('friend') }}>
           <FriendsIcon /> 친구와 하기
         </button>
@@ -98,6 +99,7 @@ export function TargetPicture() {
 
 // 내 동물이 썰매에 탄 그림 + 얼음에 난 썰매 자국과 튀는 눈 (동물 그림을 다 불러올 때까지 잠깐 다시 그린다)
 // animal이 null이면 빈 썰매, owner는 좌석 색 (0: 내 색, 1: 상대 색)
+const PAD = { x: 18, y: 22 } // 모자·날개가 잘리지 않게 둘레에 둔 빈칸 (화면 자리는 CSS의 음수 여백으로 그대로)
 export function SledPicture({ animal, owner = 0 }) {
   const ref = useRef(null)
   useEffect(() => {
@@ -106,7 +108,9 @@ export function SledPicture({ animal, owner = 0 }) {
       const ctx = ref.current?.getContext('2d')
       if (!ctx) return
       ctx.imageSmoothingEnabled = false
-      ctx.clearRect(0, 0, 56, 100)
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, 56 + PAD.x * 2, 100 + PAD.y)
+      ctx.translate(PAD.x, PAD.y)
       // 썰매 자국: 양쪽 날 아래로 조금씩 벌어지며 흐려지는 흰 줄
       for (let y = 62; y < 98; y++) {
         const spread = Math.floor((y - 62) / 9)
@@ -123,7 +127,7 @@ export function SledPicture({ animal, owner = 0 }) {
     let timer = setTimeout(draw, 0)
     return () => clearTimeout(timer)
   }, [animal, owner])
-  return <canvas ref={ref} className="start-sled" width={56} height={100} />
+  return <canvas ref={ref} className="start-sled" width={56 + PAD.x * 2} height={100 + PAD.y} />
 }
 
 // 버튼 아이콘 (픽셀 그림): 사람 두 명, 모니터

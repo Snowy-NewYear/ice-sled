@@ -8,6 +8,7 @@ import { useServer } from '../net/useServer.js'
 import { mySide, swapSeat } from '../net/perspective.js'
 import { villageName, myName } from '../net/nickname.js'
 import { myAnimal } from '../net/character.js'
+import { ME } from '../net/look.js'
 import OnlineGameScreen from './OnlineGameScreen.jsx'
 import ResultScreen from './ResultScreen.jsx'
 import { BG_STYLE, SledPicture, TargetPicture } from './StartScreen.jsx'
@@ -33,7 +34,7 @@ export default function OnlineScreen({ onHome, computer = false }) {
   useEffect(() => {
     if (!game) return
     mySeatRef.current = game.mySeat
-    if (game.seats) animalsRef.current = mySide(game, game.mySeat).seats.map((s) => s.animal)
+    if (game.seats) animalsRef.current = [ME, mySide(game, game.mySeat).seats[1].animal]
   }, [game])
 
   // 컴퓨터와 하기: 서버 입구에 들어오면 바로 컴퓨터와 게임을 시작해 달라고 한다 (한 번만)
@@ -53,7 +54,7 @@ export default function OnlineScreen({ onHome, computer = false }) {
     result.names = [myName(), result.names[1]] // 내 이름은 늘 이 폰의 이름으로
     // 컴퓨터와 하기는 [다시 하기]로 바로 새 게임
     const again = computer ? () => send('game:computer') : undefined
-    return <ResultScreen match={result} names={result.names} animal={myAnimal()} animals={animalsRef.current ?? undefined} onAgain={again} onHome={onHome} />
+    return <ResultScreen match={result} names={result.names} animal={ME} animals={animalsRef.current ?? undefined} onAgain={again} onHome={onHome} />
   }
 
   // 서버에 아직 연결되지 않았다
@@ -61,7 +62,7 @@ export default function OnlineScreen({ onHome, computer = false }) {
     return (
       // 시작 화면과 같은 연못 위로 동물들이 썰매를 타고 슝슝 지나간다 (첫 썰매에는 내 동물)
       <div className="menu start waiting" style={BG_STYLE}>
-        <SledParade first={myAnimal()} />
+        <SledParade first={ME} />
         <p className="start-text waiting-text" role="status">
           {status === 'waking' ? '서버를 깨우는 중… (30초쯤 걸릴 수 있어요)' : '서버에 연결하는 중…'}
         </p>
@@ -188,7 +189,7 @@ function Entrance({ roomError, send, onBack }) {
       </header>
       <img className="start-logo" src="art/logo.webp" alt="" />
       <TargetPicture />
-      <SledPicture animal={myAnimal()} />
+      <SledPicture animal={ME} />
       <div className="start-menu">
       <button className="btn btn-start" onClick={() => send('room:create')}>방 만들기</button>
       <form className="card join-card" onSubmit={join}>

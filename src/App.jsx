@@ -10,6 +10,7 @@ import ResultScreen from './ui/ResultScreen.jsx'
 import OnlineScreen from './ui/OnlineScreen.jsx'
 import { myName } from './net/nickname.js'
 import { myAnimal, rivalAnimal } from './net/character.js'
+import { ME } from './net/look.js'
 import { getToken } from './net/auth.js'
 import { wakeServer } from './net/server.js'
 
@@ -32,8 +33,8 @@ export default function App() {
 
   const names = [myName(), '컴퓨터']
   // 썰매에 탈 동물: 나는 마을에서 고른 동물, 컴퓨터는 다른 동물
-  const mine = myAnimal()
-  const animals = [mine, rivalAnimal(mine)]
+  // (나는 ME로 넘겨서 마을에서 입은 옷까지 그린다)
+  const animals = [ME, rivalAnimal(myAnimal())]
 
   // 컴퓨터와 하기를 처음부터 시작한다
   function startComputer() {
@@ -52,7 +53,7 @@ export default function App() {
 
   return (
     <main className="app">
-      {screen === 'start' && <StartScreen animal={mine} onStart={start} />}
+      {screen === 'start' && <StartScreen animal={ME} onStart={start} />}
       {screen === 'online' && <OnlineScreen onHome={() => setScreen('start')} />}
       {screen === 'onlineComputer' && <OnlineScreen computer onHome={() => setScreen('start')} />}
       {screen === 'computer' && (
@@ -69,7 +70,7 @@ export default function App() {
         />
       )}
       {screen === 'result' && (
-        <ResultScreen match={result} names={names} animal={mine} animals={animals} onAgain={startComputer} onHome={() => setScreen('start')} />
+        <ResultScreen match={result} names={names} animal={ME} animals={animals} onAgain={startComputer} onHome={() => setScreen('start')} />
       )}
     </main>
   )
