@@ -1,0 +1,19 @@
+이 폴더의 이모지 그림(PNG 6개)은 구글 Noto Emoji를 바탕으로 만들었습니다.
+원본: https://github.com/googlefonts/noto-emoji (Copyright 2013 Google LLC)
+
+고친 내용: 원본을 32x32칸 픽셀아트로 줄이고, 색을 정리하고, 갈색 테두리를 두르고,
+일부 칸을 손으로 다시 찍었습니다. (2026-12-26)
+These images are modified versions of Noto Emoji, converted to 32x32 pixel art.
+
+원본 저장소에는 라이선스가 두 가지로 적혀 있어 둘 다 함께 둡니다.
+- SIL Open Font License 1.1: LICENSE-OFL.txt
+- Apache License 2.0: LICENSE-APACHE.txt
+이모지 그림만 따로 팔면 안 됩니다. 이 폴더를 다른 게임에 복사할 때는 글 파일 3개도 함께 복사하세요.
+
+파일            원본 코드
+angry.png       U+1F621
+party.png       U+1F973
+pleading.png    U+1F97A
+please.png      U+1F64F
+thumbs-up.png   U+1F44D
+heart.png       U+2764

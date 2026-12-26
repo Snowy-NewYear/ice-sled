@@ -374,3 +374,48 @@ test('친구와 하기: 둘 다 나가기로 나가면 둘 다 패로 기록', a
   )
   expect(rows).toHaveLength(2)
 })
+
+// ---------- 이모지 ----------
+const emojisOf = (socket) => socket.log.filter((e) => e.event === 'emoji').map((e) => e.data.emoji)
+
+test('이모지: 보낸 사람과 상대 모두에게 보낸 사람의 자리 번호와 함께 간다', async () => {
+  const { a, b, vb } = await startGame()
+  b.emit('game:emoji', { emoji: 'heart' })
+  expect(await waitFor(a, 'emoji')).toEqual({ seat: vb.mySeat, emoji: 'heart' })
+  expect(await waitFor(b, 'emoji')).toEqual({ seat: vb.mySeat, emoji: 'heart' })
+})
+
+test('이모지: 목록에 없는 것과 연달아 보낸 것은 전하지 않는다. 상대는 기다리지 않는다', async () => {
+  const { a, b } = await startGame()
+  a.emit('game:emoji', { emoji: 'poop' })
+  a.emit('game:emoji')
+  a.emit('game:emoji', { emoji: 'party' })
+  a.emit('game:emoji', { emoji: 'angry' }) // 너무 빨리 또 보냄
+  await waitFor(b, 'emoji')
+  b.emit('game:emoji', { emoji: 'please' })
+  await waitFor(a, 'emoji', (e) => e.emoji === 'please')
+  await waitFor(b, 'emoji', (e) => e.emoji === 'please')
+  expect(emojisOf(b)).toEqual(['party', 'please'])
+})
+
+test('이모지: 쉬는 시간이 지나면 다시 보낼 수 있다', async () => {
+  await server.close()
+  server = await createServer({ port: 0, timing: { ...FAST, emojiCooldownMs: 100 } })
+  const { a, b } = await startGame()
+  a.emit('game:emoji', { emoji: 'party' })
+  await waitFor(b, 'emoji')
+  await new Promise((r) => setTimeout(r, 150))
+  a.emit('game:emoji', { emoji: 'angry' })
+  expect((await waitFor(b, 'emoji')).emoji).toBe('angry')
+})
+
+test('이모지: 게임을 나간 사람은 보내지도 받지도 않는다', async () => {
+  const { a, b } = await startGame()
+  b.emit('game:leave')
+  await waitFor(b, 'where', place('entrance'))
+  b.emit('game:emoji', { emoji: 'angry' })
+  a.emit('game:emoji', { emoji: 'heart' })
+  await new Promise((r) => setTimeout(r, 100))
+  expect(emojisOf(b)).toEqual([])
+  expect(emojisOf(a)).not.toContain('angry')
+})

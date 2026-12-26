@@ -6,6 +6,7 @@ import { createGame } from './game.js'
 import { createNullStore } from './store.js'
 import { matchResults } from './results.js'
 import { ANIMALS, rivalAnimal } from '../src/net/character.js'
+import { isEmoji, EMOJI_COOLDOWN_MS } from '../src/rules/emojis.js'
 
 // 이름: 앞뒤 빈칸을 지우고 1~8글자면 그대로, 아니면 '친구'
 function cleanName(name) {
@@ -23,11 +24,14 @@ const cleanAnimal = (animal) => (ANIMALS.includes(animal) ? animal : 'rabbit')
 // store: 로그인 확인·승패 기록 저장소 (server/store.js. 없으면 로그인·기록이 꺼진 빈 저장소)
 export function createHub(io, timing = {}, store = createNullStore()) {
   const { turnMs, botDelayMs, roundPauseMs, settlePadMs, emptyGraceMs, roomGraceMs = 60000 } = timing
-  // playerId → { playerId, name, animal, socket, place, gameId, roomTimer, userId }
+  // 이모지를 다시 보낼 수 있을 때까지의 시간. 인터넷이 들쭉날쭉해도 화면에서 풀린 버튼이 막히지 않게 화면보다 조금 짧게
+  const { emojiCooldownMs = EMOJI_COOLDOWN_MS - 200 } = timing
+  // playerId → { playerId, name, animal, socket, place, gameId, roomTimer, userId, emojiAt }
   //   place: 'entrance'(입구) | 'room'(방에서 기다리는 중: 방장이면 친구를, 친구면 시작을) | 'game'(게임 화면) | 'away'(게임 중 끊김)
   //   gameId: 나가지 않은 게임이 있으면 그 번호
   //   roomTimer: 방에서 기다리다 끊겼을 때, 1분 뒤 방을 없애는 예약 (없으면 null)
   //   userId: 로그인한 계정 id (손님은 null). 승패 기록에 쓴다
+  //   emojiAt: 마지막으로 이모지를 보낸 때 (도배 막기)
   const people = new Map()
   // gameId → { game, players: [playerId], names: [이름], code, userIds: [계정 id | null], bots: [컴퓨터 자리인지] }
   //   code: 방 코드 (컴퓨터와 하기는 null)
@@ -83,6 +87,20 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       if (person?.gameId === id && person.place === 'game') {
         person.socket?.emit('game', { ...view, mySeat: entry.game.seatOf(playerId) })
       }
+    }
+  }
+
+  // 이모지를 그 게임을 보는 두 사람 모두에게(보낸 사람도) 보낸다. 게임 모습과 따로 보내서 썰매 움직임에 끼어들지 않는다
+  function sendEmoji(person, emoji) {
+    const entry = games.get(person.gameId)
+    if (!entry || person.place !== 'game' || !isEmoji(emoji)) return
+    const seat = entry.game.seatOf(person.playerId)
+    const now = Date.now()
+    if (seat < 0 || now - person.emojiAt < emojiCooldownMs) return
+    person.emojiAt = now
+    for (const playerId of entry.players) {
+      const other = people.get(playerId)
+      if (other?.gameId === person.gameId && other.place === 'game') other.socket?.emit('emoji', { seat, emoji })
     }
   }
 
@@ -204,7 +222,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
         old.disconnect(true)
       }
       if (!person) {
-        person = { playerId, name: '친구', animal: 'rabbit', socket: null, place: 'entrance', gameId: null, roomTimer: null, userId: null }
+        person = { playerId, name: '친구', animal: 'rabbit', socket: null, place: 'entrance', gameId: null, roomTimer: null, userId: null, emojiAt: 0 }
         people.set(playerId, person)
       }
       person.socket = socket
@@ -295,6 +313,9 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       const entry = games.get(person.gameId)
       if (entry && person.place === 'game') entry.game.power(person.playerId, power)
     })
+
+    // 이모지 보내기 (내 차례가 아니어도 된다)
+    on('game:emoji', ({ emoji }) => sendEmoji(person, emoji))
 
     // 게임에서 나간다: 입구로 가고, 그 게임 소식은 더 받지 않는다
     on('game:leave', () => {
