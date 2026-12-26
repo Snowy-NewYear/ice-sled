@@ -353,7 +353,7 @@ body {
 .start {
   position: relative; /* 설정 창·게임 방법을 이 화면 안에 겹쳐 놓기 위해 */
   gap: 10px;
-  /* 그림 주소는 StartScreen이 --bg-mobile, --bg-pc로 넘겨준다 (페이지 주소 기준이라 배포 주소에서도 맞다) */
+  /* 그림 주소는 StartScreen이 --bg-mobile, --bg-pc로 넘겨준다 (전체 주소라 배포 주소에서도 맞다) */
   background: #dfe9f6 var(--bg-mobile) center / cover no-repeat;
 }
 @media (orientation: landscape) {

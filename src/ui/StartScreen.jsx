@@ -12,8 +12,10 @@ import { playSfx } from './sound.js'
 import { drawSled } from './drawSheet.js'
 import { loginEnabled, myRecord } from '../net/auth.js'
 
-// 배경 그림 주소: 페이지 주소 기준이라 배포 주소(…/ice-sled/)에서도 맞다
-export const BG_STYLE = { '--bg-mobile': 'url(art/start-mobile.webp)', '--bg-pc': 'url(art/start-pc.webp)' }
+// 배경 그림 주소: https://로 시작하는 전체 주소로 넘긴다. 'art/…'처럼 짧게 넘기면 브라우저가
+// CSS 파일이 있는 assets/ 폴더에서 찾아서, 배포 주소에서 배경이 안 나온다 (2026-12-26 고침)
+const bgUrl = (file) => `url(${new URL(`art/${file}`, globalThis.document?.baseURI ?? 'http://localhost/')})`
+export const BG_STYLE = { '--bg-mobile': bgUrl('start-mobile.webp'), '--bg-pc': bgUrl('start-pc.webp') }
 
 export default function StartScreen({ animal, onStart }) {
   return (
