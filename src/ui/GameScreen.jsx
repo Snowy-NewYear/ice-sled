@@ -11,6 +11,7 @@ import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
 import { drawSheet, COLORS } from './drawSheet.js'
 import { AnimalFace, Medal, Sparkle, roundName } from './Badges.jsx'
+import { EmojiBubble } from './EmojiButton.jsx'
 import PondSheet from './PondSheet.jsx'
 import SettingsButton, { BackButton } from './SettingsPanel.jsx'
 import { playSfx } from './sound.js'
@@ -209,16 +210,26 @@ export function ScoreBoard({ match, names }) {
 // PC: 라운드는 점수판에 그대로, 남은 썰매만 얼음 길 바로 양옆 출발 썰매(캐릭터) 옆에 세로로 보여 준다
 // (사용자 피드백 2026-12-18: "PC도 남은 말은 사이드로, 캐릭터 옆으로")
 // 왼쪽 = 나(자리 0), 오른쪽 = 상대(자리 1)
-export function LaneInfo({ match, L, animals }) {
+// emojis: 지금 떠 있는 이모지 말풍선 { 자리: { emoji, key } } (친구와 하는 온라인 게임만). 남은 썰매 바로 위에 뜬다
+export function LaneInfo({ match, L, animals, emojis = {}, names = [] }) {
   const laneRight = L.lane.left + L.lane.width
   const faces = (p, size) =>
     Array.from({ length: match.left[p] }, (_, i) => <AnimalFace key={i} animal={animals[p]} size={size} />)
+  // 말풍선: 남은 썰매 칸의 위 끝에서 조금 띄운다. 썰매를 다 던졌으면 맨 아래 썰매가 있던 자리에
+  // left: 칸의 가운데, bottom: 칸의 아래 끝, size: 얼굴 크기, pad: 칸 위아래 안쪽 여백 (App.css의 .lane-left와 같게)
+  const bubble = (p, left, bottom, size, pad) => {
+    const n = match.left[p]
+    const height = n === 0 ? 0 : n * size + (n - 1) * 2 + pad * 2
+    return emojis[p] && <EmojiBubble key={`emoji-${p}-${emojis[p].key}`} emoji={emojis[p].emoji} name={names[p]} left={left} bottom={bottom - height - 9} />
+  }
   if (L.kind === 'pc') {
     // 출발 썰매 높이(START.y)에 맞춰, 얼음 길 울타리 바로 바깥에 붙인다
     const unit = L.lane.width / SHEET.width
     const top = L.lane.top + (START.y + 8) * unit // 아래 끝을 출발 썰매 바닥 높이에 맞춘다
     const gap = 24 // 울타리와 떨어진 거리
-    return [0, 1].map((p) => (
+    const half = 25 // 남은 썰매 칸 너비(얼굴 40 + 여백)의 절반
+    return [0, 1].map((p) => [
+      bubble(p, p === 0 ? L.lane.left - gap - half : laneRight + gap + half, top, 40, 6),
       <div
         key={p}
         className={`lane-left pc-side ${p === 0 ? 'to-left' : 'to-right'}`}
@@ -226,8 +237,8 @@ export function LaneInfo({ match, L, animals }) {
         aria-label={`남은 썰매 ${match.left[p]}개`}
       >
         {faces(p, 40)}
-      </div>
-    ))
+      </div>,
+    ])
   }
   const roundLabel = match.shootout ? '승부차기' : `${Math.min(match.round, 3)} 라운드`
   const boxW = L.ox * 2 + L.bg.w * L.s // 화면 너비
@@ -245,6 +256,7 @@ export function LaneInfo({ match, L, animals }) {
           {faces(p, 32)}
         </div>
       ))}
+      {[0, 1].map((p) => bubble(p, centers[p], bottom, 32, 5))}
     </>
   )
 }

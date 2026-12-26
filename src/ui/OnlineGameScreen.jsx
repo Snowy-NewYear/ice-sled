@@ -19,13 +19,15 @@ import { useAnimationFrame } from './useAnimationFrame.js'
 import { mySide } from '../net/perspective.js'
 import { ME } from '../net/look.js'
 import { myName, iGa } from '../net/nickname.js'
+import EmojiButton from './EmojiButton.jsx'
 import { ScoreBoard, RoundBanner, LaneInfo, FirstThrow, aimGuide } from './GameScreen.jsx'
 
 // 내가 직접 조준할 차례인지 (컴퓨터가 대신 두는 중이면 아니다)
 const isMyAim = (v) => v.match.phase === 'aim' && v.match.current === 0 && !v.standIn && v.stage !== null
 
 // game: 서버가 보낸 모습 (mySeat 포함), send: 서버에 보내기, onLeave: 왼쪽 위 [X] 나가기 뒤 시작 화면으로
-export default function OnlineGameScreen({ game, send, onLeave }) {
+// emojis: 지금 떠 있는 이모지 { 서버의 자리 번호: { emoji, key } }
+export default function OnlineGameScreen({ game, send, onLeave, emojis = {} }) {
   // 내 쪽에서 본 모습 (나 = 자리 0)
   const view = useMemo(() => mySide(game, game.mySeat), [game])
   // 이름: 나는 이 폰의 이름, 상대는 서버가 알려 준 이름
@@ -189,12 +191,16 @@ export default function OnlineGameScreen({ game, send, onLeave }) {
     onLeave()
   }
 
+  // 이모지도 내 쪽에서 보기로 (나 = 자리 0). 상대가 컴퓨터이거나 나갔으면 받을 사람이 없으니 버튼을 숨긴다
+  const shown = { 0: emojis[game.mySeat], 1: emojis[1 - game.mySeat] }
+  const canSend = !['bot', 'left'].includes(view.seats[1].status)
   const match = view.match
   const hint = hintText(view, names, stageView, throwing) // 아래쪽 안내 글 (없으면 띠도 숨긴다)
   return (
-    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} />}>
+    <PondSheet canvasRef={canvasRef} hint={hint} onPointerDown={handleTap} overlay={(L) => <LaneInfo match={match} L={L} animals={animals} emojis={shown} names={names} />}>
       <BackButton onLeave={handleLeave} />
       <SettingsButton />
+      {canSend && <EmojiButton onSend={(emoji) => send('game:emoji', { emoji })} />}
       <ScoreBoard match={match} names={names} />
       {seconds !== null && (
         <div className="timer-wrap">

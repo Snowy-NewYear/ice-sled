@@ -1,7 +1,11 @@
 // 게임 화면 조각 모양 검사 (수정 요청 2026-12-21)
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { FirstThrow, aimGuide } from '../GameScreen.jsx'
+import { FirstThrow, aimGuide, LaneInfo } from '../GameScreen.jsx'
+import OnlineGameScreen from '../OnlineGameScreen.jsx'
+import EmojiButton, { EmojiPicker } from '../EmojiButton.jsx'
+import { pondLayout } from '../pond.js'
+import { EMOJIS } from '../../rules/emojis.js'
 import ResultScreen from '../ResultScreen.jsx'
 import StartScreen from '../StartScreen.jsx'
 import { createMatch, throwSled } from '../../rules/match.js'
@@ -41,5 +45,47 @@ describe('화면 배치', () => {
   })
   it('시작 화면은 위쪽 막대 + 아래 메뉴 틀(lobby)', () => {
     expect(renderToStaticMarkup(<StartScreen animal="rabbit" onStart={() => {}} />)).toContain('menu start lobby')
+  })
+})
+
+describe('이모지', () => {
+  const count = (html, re) => (html.match(re) ?? []).length
+
+  it('버튼은 처음에 창이 닫혀 있고, 창에는 이모지 6개가 버튼으로 나온다', () => {
+    expect(renderToStaticMarkup(<EmojiButton onSend={() => {}} />)).toContain('aria-expanded="false"')
+    const html = renderToStaticMarkup(<EmojiPicker onPick={() => {}} />)
+    expect(count(html, /<button/g)).toBe(6)
+    for (const { id, label } of EMOJIS) {
+      expect(html).toContain(`emoji/${id}.png`)
+      expect(html).toContain(`aria-label="${label}"`)
+    }
+  })
+
+  it('말풍선은 보낸 사람의 남은 썰매 위에 뜨고, 남은 썰매가 줄면 내려온다', () => {
+    for (const box of [{ w: 390, h: 844 }, { w: 1280, h: 720 }]) {
+      const L = pondLayout(box)
+      const topOf = (left) => {
+        const m = { ...createMatch(() => 0), left }
+        const html = renderToStaticMarkup(<LaneInfo match={m} L={L} animals={animals} names={names} emojis={{ 1: { emoji: 'heart', key: 1 } }} />)
+        expect(count(html, /class="emoji-bubble"/g)).toBe(1)
+        expect(html).toContain('컴퓨터: 하트')
+        const [, x, y] = html.match(/class="emoji-bubble"[^>]*left:([\d.]+)px;top:([\d.]+)px/)
+        expect(Number(x)).toBeGreaterThan(L.lane.left + L.lane.width) // 상대는 오른쪽
+        return Number(y)
+      }
+      expect(topOf([3, 3])).toBeLessThan(topOf([3, 1]))
+      expect(topOf([3, 1])).toBeLessThan(topOf([3, 0]))
+    }
+  })
+
+  it('버튼은 친구가 있을 때만: 컴퓨터이거나 나갔으면 없다', () => {
+    const draw = (status) => {
+      const seats = [{ name: '가', animal: 'rabbit', status: 'playing' }, { name: '나', animal: 'dog', status }]
+      const game = { match: createMatch(() => 0), seats, stage: 'angle', lockedAngle: null, turnMsLeft: 15000, standIn: false, lastThrow: null, mySeat: 0 }
+      return renderToStaticMarkup(<OnlineGameScreen game={game} send={() => {}} onLeave={() => {}} />)
+    }
+    expect(draw('playing')).toContain('emoji-btn')
+    expect(draw('away')).toContain('emoji-btn')
+    for (const s of ['bot', 'left']) expect(draw(s)).not.toContain('emoji-btn')
   })
 })

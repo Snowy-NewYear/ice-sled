@@ -838,3 +838,93 @@ body {
   border-radius: 999px;
   background: rgba(255, 250, 240, 0.85);
 }
+
+/* ── 이모지 (EmojiButton.jsx, 친구와 하는 온라인 게임) ──
+   (사용자 결정 2026-12-26: 버튼은 오른쪽 아래, 창은 그 왼쪽에 한 줄, 말풍선은 크게·이모지는 작게 남은 썰매 위에) */
+.emoji-img { display: block; width: 24px; height: 24px; image-rendering: pixelated; pointer-events: none; }
+.emoji-box {
+  position: absolute;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.emoji-box .emoji-btn { position: static; }
+.emoji-btn:disabled { opacity: 0.5; cursor: default; } /* 방금 보내서 쉬는 동안 */
+.emoji-picker {
+  display: grid;
+  grid-template-columns: repeat(6, 32px);
+  grid-auto-rows: 32px;
+  padding: 3px;
+  background: #4a4090;
+  border: 2px solid #fff3d6;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #221a48;
+}
+.emoji-picker button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .emoji-picker button:hover { background: rgba(255, 255, 255, 0.16); }
+}
+.emoji-picker button:active { background: rgba(255, 255, 255, 0.28); }
+
+/* 말풍선: 꼬리가 아래의 남은 썰매를 가리킨다 (left: 가운데, top: 아래 끝) */
+.emoji-bubble {
+  position: absolute;
+  z-index: 3;
+  translate: -50% -100%;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #fffaf0;
+  border: 2px solid #6e4638;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.emoji-bubble::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  rotate: 45deg;
+  background: #fffaf0;
+  border: solid #6e4638;
+  border-width: 0 2px 2px 0;
+}
+.game.pc .emoji-bubble { width: 56px; height: 56px; }
+.game.pc .emoji-bubble .emoji-img { width: 32px; height: 32px; }
+@media (prefers-reduced-motion: no-preference) {
+  .emoji-bubble { transform-origin: 50% 100%; animation: emoji-pop 0.2s ease-out; }
+}
+@keyframes emoji-pop {
+  from { transform: scale(0.4); }
+  70% { transform: scale(1.12); }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+  .emoji-box { right: 20px; bottom: 20px; }
+  .emoji-btn .emoji-img { width: 32px; height: 32px; }
+}
+@media (orientation: landscape) and (min-width: 1200px) and (min-height: 500px) {
+  .emoji-picker .emoji-img { width: 32px; height: 32px; }
+  .emoji-picker { grid-template-columns: repeat(6, 44px); grid-auto-rows: 44px; }
+}
+/* 가로 화면인데 좁거나(작은 휴대폰을 눕힘) 정사각형에 가까우면: 한 줄은 상대의 남은 썰매를 가려서 세 개씩 두 줄로 */
+@media (orientation: landscape) and (max-width: 860px), (orientation: landscape) and (max-aspect-ratio: 13/10) {
+  .emoji-box { align-items: flex-end; }
+  .emoji-picker { grid-template-columns: repeat(3, 32px); grid-auto-rows: 32px; }
+}

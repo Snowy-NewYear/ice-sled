@@ -26,7 +26,7 @@ const ROOM_ERRORS = {
 export default function OnlineScreen({ onHome, computer = false }) {
   // 서버에는 마을 닉네임만 보낸다. 없으면 빈 이름('')을 보내고, 서버가 '친구'로 바꾼다
   // (둘 다 닉네임이 없을 때 서로 '나'로 보이지 않게)
-  const { status, place, room, roomError, game, gameOver, send } = useServer({ name: villageName() ?? '', animal: myAnimal() })
+  const { status, place, room, roomError, game, gameOver, emojis, send } = useServer({ name: villageName() ?? '', animal: myAnimal() })
   // 마지막으로 받은 내 자리 번호 (경기 결과를 내 쪽에서 보이게 바꿀 때 쓴다)
   const mySeatRef = useRef(0)
   // 마지막 게임의 동물 [나, 상대] (결과 화면에 얼굴로 보여 준다)
@@ -71,7 +71,7 @@ export default function OnlineScreen({ onHome, computer = false }) {
     )
   }
 
-  if (place === 'game' && game) return <OnlineGameScreen game={game} send={send} onLeave={onHome} />
+  if (place === 'game' && game) return <OnlineGameScreen game={game} send={send} onLeave={onHome} emojis={emojis} />
 
   // 방에서 기다리는 중 (방장: 친구를 기다렸다가 [시작!], 친구: 방장이 시작하기를 기다림)
   if (place === 'room' && room) return <RoomWaiting room={room} send={send} />
