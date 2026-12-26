@@ -8,7 +8,7 @@ import { useServer } from '../net/useServer.js'
 import { mySide, swapSeat } from '../net/perspective.js'
 import { villageName, myName } from '../net/nickname.js'
 import { myAnimal } from '../net/character.js'
-import { ME } from '../net/look.js'
+import { ME, dressed, myWear } from '../net/look.js'
 import OnlineGameScreen from './OnlineGameScreen.jsx'
 import ResultScreen from './ResultScreen.jsx'
 import { BG_STYLE, SledPicture, TargetPicture } from './StartScreen.jsx'
@@ -26,7 +26,7 @@ const ROOM_ERRORS = {
 export default function OnlineScreen({ onHome, computer = false }) {
   // 서버에는 마을 닉네임만 보낸다. 없으면 빈 이름('')을 보내고, 서버가 '친구'로 바꾼다
   // (둘 다 닉네임이 없을 때 서로 '나'로 보이지 않게)
-  const { status, place, room, roomError, game, gameOver, emojis, send } = useServer({ name: villageName() ?? '', animal: myAnimal() })
+  const { status, place, room, roomError, game, gameOver, emojis, send } = useServer({ name: villageName() ?? '', animal: myAnimal(), wear: myWear() })
   // 마지막으로 받은 내 자리 번호 (경기 결과를 내 쪽에서 보이게 바꿀 때 쓴다)
   const mySeatRef = useRef(0)
   // 마지막 게임의 동물 [나, 상대] (결과 화면에 얼굴로 보여 준다)
@@ -34,7 +34,8 @@ export default function OnlineScreen({ onHome, computer = false }) {
   useEffect(() => {
     if (!game) return
     mySeatRef.current = game.mySeat
-    if (game.seats) animalsRef.current = [ME, mySide(game, game.mySeat).seats[1].animal]
+    const { seats, wears } = mySide(game, game.mySeat)
+    if (seats) animalsRef.current = [ME, dressed(seats[1].animal, wears?.[1])]
   }, [game])
 
   // 컴퓨터와 하기: 서버 입구에 들어오면 바로 컴퓨터와 게임을 시작해 달라고 한다 (한 번만)
@@ -97,6 +98,7 @@ function RoomWaiting({ room, send }) {
   const host = room.mySeat !== 1 // 내가 방장인지
   const seats = room.seats ?? []
   const other = seats[host ? 1 : 0] // 상대 (방장 화면에서 친구가 아직 없으면 undefined)
+  const otherWear = room.wears?.[host ? 1 : 0] // 상대가 마을에서 입은 옷
   // 이름이 없으면 서버가 '친구'로 보낸다: "친구 님"이 되지 않게
   const who = (name) => (name === '친구' ? '친구가' : `${name} 님이`)
 
@@ -121,7 +123,7 @@ function RoomWaiting({ room, send }) {
       <TargetPicture />
       {/* 상대가 바뀌면(들어오면) 썰매를 새로 그리며 통 튀어나오게 한다 */}
       <div key={other ? `${other.name}-${other.animal}` : 'empty'} className={other ? 'room-sled arrive' : 'room-sled'}>
-        <SledPicture animal={other ? other.animal : null} owner={1} />
+        <SledPicture animal={other ? dressed(other.animal, otherWear) : null} owner={1} />
       </div>
       <p className="start-text room-text" role="status">{text}</p>
       {host && other ? (

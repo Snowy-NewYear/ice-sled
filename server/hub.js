@@ -6,6 +6,7 @@ import { createGame } from './game.js'
 import { createNullStore } from './store.js'
 import { matchResults } from './results.js'
 import { ANIMALS, rivalAnimal } from '../src/net/character.js'
+import { cleanWear } from '../src/rules/wear.js'
 import { isEmoji, EMOJI_COOLDOWN_MS } from '../src/rules/emojis.js'
 
 // 이름: 앞뒤 빈칸을 지우고 1~8글자면 그대로, 아니면 '친구'
@@ -26,18 +27,22 @@ export function createHub(io, timing = {}, store = createNullStore()) {
   const { turnMs, botDelayMs, roundPauseMs, settlePadMs, emptyGraceMs, roomGraceMs = 60000 } = timing
   // 이모지를 다시 보낼 수 있을 때까지의 시간. 인터넷이 들쭉날쭉해도 화면에서 풀린 버튼이 막히지 않게 화면보다 조금 짧게
   const { emojiCooldownMs = EMOJI_COOLDOWN_MS - 200 } = timing
-  // playerId → { playerId, name, animal, socket, place, gameId, roomTimer, userId, emojiAt }
+  // playerId → { playerId, name, animal, wear, socket, place, gameId, roomTimer, userId, emojiAt }
   //   place: 'entrance'(입구) | 'room'(방에서 기다리는 중: 방장이면 친구를, 친구면 시작을) | 'game'(게임 화면) | 'away'(게임 중 끊김)
   //   gameId: 나가지 않은 게임이 있으면 그 번호
   //   roomTimer: 방에서 기다리다 끊겼을 때, 1분 뒤 방을 없애는 예약 (없으면 null)
   //   userId: 로그인한 계정 id (손님은 null). 승패 기록에 쓴다
+  //   wear: 마을에서 입은 옷 (rules/wear.js 모양의 글자, 없으면 빈 글자). 상대 화면이 옷을 입혀 그릴 때 쓴다
   //   emojiAt: 마지막으로 이모지를 보낸 때 (도배 막기)
   const people = new Map()
-  // gameId → { game, players: [playerId], names: [이름], code, userIds: [계정 id | null], bots: [컴퓨터 자리인지] }
+  // gameId → { game, players: [playerId], names: [이름], wears: [자리마다 입은 옷], code, userIds: [계정 id | null], bots: [컴퓨터 자리인지] }
   //   code: 방 코드 (컴퓨터와 하기는 null)
   const games = new Map()
   let nextGameId = 1
   const rooms = createRooms()
+
+  // 이 자리들이 마을에서 입은 옷 (컴퓨터는 빈 글자)
+  const wearsOf = (players) => players.map((p) => people.get(p.playerId)?.wear ?? '')
 
   // 이 사람이 있는 곳을 바꾸고 화면에 알린다
   function moveTo(person, place) {
@@ -56,9 +61,10 @@ export function createHub(io, timing = {}, store = createNullStore()) {
   function sendRoom(code) {
     const players = rooms.playersOf(code)
     const seats = players.map((p) => ({ name: p.name, animal: p.animal }))
+    const wears = wearsOf(players)
     players.forEach((p, mySeat) => {
       const person = people.get(p.playerId)
-      if (person?.place === 'room') person.socket?.emit('room', { code, seats, mySeat })
+      if (person?.place === 'room') person.socket?.emit('room', { code, seats, wears, mySeat })
     })
   }
 
@@ -85,7 +91,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
     for (const playerId of entry.players) {
       const person = people.get(playerId)
       if (person?.gameId === id && person.place === 'game') {
-        person.socket?.emit('game', { ...view, mySeat: entry.game.seatOf(playerId) })
+        person.socket?.emit('game', { ...view, wears: entry.wears, mySeat: entry.game.seatOf(playerId) })
       }
     }
   }
@@ -113,6 +119,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       game: null,
       players: players.filter((p) => !p.bot).map((p) => p.playerId), // 사람만 (컴퓨터는 소켓이 없다)
       names: players.map((p) => p.name),
+      wears: wearsOf(players),
       code,
       // 시작할 때의 계정 id를 기억해 둔다 (끝났을 때 이 계정들에 승패를 적는다)
       userIds: players.map((p) => (p.bot ? null : people.get(p.playerId)?.userId ?? null)),
@@ -213,7 +220,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
     })
 
     // 확인이 끝난 첫 인사를 처리한다
-    function greet({ playerId, name, animal, resume, userId }) {
+    function greet({ playerId, name, animal, wear, resume, userId }) {
       person = people.get(playerId)
       if (person?.socket) {
         // 같은 사람이 새 창으로 접속: 이전 창은 끊되, "끊김"으로 치지 않는다
@@ -222,12 +229,13 @@ export function createHub(io, timing = {}, store = createNullStore()) {
         old.disconnect(true)
       }
       if (!person) {
-        person = { playerId, name: '친구', animal: 'rabbit', socket: null, place: 'entrance', gameId: null, roomTimer: null, userId: null, emojiAt: 0 }
+        person = { playerId, name: '친구', animal: 'rabbit', wear: '', socket: null, place: 'entrance', gameId: null, roomTimer: null, userId: null, emojiAt: 0 }
         people.set(playerId, person)
       }
       person.socket = socket
       person.name = cleanName(name)
       person.animal = cleanAnimal(animal)
+      person.wear = cleanWear(wear)
       person.userId = userId
 
       // 나가지 않은 게임이 있으면: 방금까지 하던 중(resume: true)이면 이어서, 아니면 그 게임을 나간다

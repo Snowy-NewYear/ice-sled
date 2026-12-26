@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import SettingsButton, { VillageButton } from './SettingsPanel.jsx'
 import { HelpButton } from './Tutorial.jsx'
 import { rivalAnimal } from '../net/character.js'
-import { realAnimal } from '../net/look.js'
+import { realAnimal, useLookData } from '../net/look.js'
 import { playSfx } from './sound.js'
 import { drawSled } from './drawSheet.js'
 import { loginEnabled, myRecord } from '../net/auth.js'
@@ -102,6 +102,7 @@ export function TargetPicture() {
 const PAD = { x: 18, y: 22 } // 모자·날개가 잘리지 않게 둘레에 둔 빈칸 (화면 자리는 CSS의 음수 여백으로 그대로)
 export function SledPicture({ animal, owner = 0 }) {
   const ref = useRef(null)
+  const look = useLookData(animal) // 상대의 옷 그림이 늦게 오면 그때 다시 그린다
   useEffect(() => {
     let tries = 0
     const draw = () => {
@@ -126,7 +127,7 @@ export function SledPicture({ animal, owner = 0 }) {
     }
     let timer = setTimeout(draw, 0)
     return () => clearTimeout(timer)
-  }, [animal, owner])
+  }, [animal, owner, look])
   return <canvas ref={ref} className="start-sled" width={56 + PAD.x * 2} height={100 + PAD.y} />
 }
 

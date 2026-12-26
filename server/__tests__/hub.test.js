@@ -18,7 +18,7 @@ afterEach(async () => {
 })
 
 // 소켓을 열고 hello를 보낸다. 받은 메시지는 모두 기록해 두고 waitFor로 꺼내 본다.
-function connectAs(playerId, { name = playerId, animal = 'rabbit', resume = false, token } = {}) {
+function connectAs(playerId, { name = playerId, animal = 'rabbit', resume = false, token, wear } = {}) {
   const socket = connect(`http://localhost:${server.port}`, { forceNew: true, transports: ['websocket'] })
   socket.log = []
   socket.waiters = []
@@ -33,7 +33,7 @@ function connectAs(playerId, { name = playerId, animal = 'rabbit', resume = fals
       }
     }
   })
-  socket.on('connect', () => socket.emit('hello', { playerId, name, animal, resume, token }))
+  socket.on('connect', () => socket.emit('hello', { playerId, name, animal, wear, resume, token }))
   sockets.push(socket)
   return socket
 }
@@ -155,7 +155,7 @@ test('방장이 방에서 끊겨도 1분(테스트는 짧게) 동안은 방이 �
   await waitFor(b, 'where', place('entrance'))
   b.emit('room:join', { code })
   await waitFor(b, 'where', place('room'))
-  expect(await waitFor(b, 'room')).toEqual({ code, mySeat: 1, seats: [{ name: '하나', animal: 'rabbit' }, { name: '두리', animal: 'rabbit' }] })
+  expect(await waitFor(b, 'room')).toEqual({ code, mySeat: 1, wears: ['', ''], seats: [{ name: '하나', animal: 'rabbit' }, { name: '두리', animal: 'rabbit' }] })
   // 방장이 같은 페이지로 돌아오면(resume: true) 친구가 들어와 있는 방으로
   const a2 = connectAs('a', { name: '하나', resume: true })
   await waitFor(a2, 'where', place('room'))
@@ -205,7 +205,7 @@ test('방장이 방에서 끊겼다가 시간 안에 resume: true로 돌아오�
   const code = await hostLeavesRoom()
   const a2 = connectAs('a', { resume: true })
   await waitFor(a2, 'where', place('room'))
-  expect(await waitFor(a2, 'room')).toEqual({ code, mySeat: 0, seats: [{ name: '하나', animal: 'rabbit' }] })
+  expect(await waitFor(a2, 'room')).toEqual({ code, mySeat: 0, wears: [''], seats: [{ name: '하나', animal: 'rabbit' }] })
   // 남겨 둔 시간이 지나도 방은 그대로 (돌아왔으니 예약이 취소됐다)
   await new Promise((r) => setTimeout(r, FAST.roomGraceMs + 200))
   const b = connectAs('b')
@@ -418,4 +418,27 @@ test('이모지: 게임을 나간 사람은 보내지도 받지도 않는다', a
   await new Promise((r) => setTimeout(r, 100))
   expect(emojisOf(b)).toEqual([])
   expect(emojisOf(a)).not.toContain('angry')
+})
+
+// ---------- 마을에서 입은 옷 ----------
+test('옷: 방과 게임에서 자리마다 입은 옷을 둘 다에게 알려 준다, 이상한 옷 정보는 버린다', async () => {
+  const a = connectAs('a', { wear: '{"top":"top_musa","head":"head_gat"}' })
+  await waitFor(a, 'where', place('entrance'))
+  const b = connectAs('b', { wear: { head: 'head_gat' } }) // 글자가 아닌 옷 정보
+  await waitFor(b, 'where', place('entrance'))
+  a.emit('room:create')
+  const { code } = await waitFor(a, 'room')
+  b.emit('room:join', { code })
+  const wears = ['{"head":"head_gat","top":"top_musa"}', '']
+  expect((await waitFor(b, 'room')).wears).toEqual(wears)
+  await waitFor(a, 'room', (r) => r.seats.length === 2)
+  a.emit('room:start')
+  for (const socket of [a, b]) expect((await waitFor(socket, 'game')).wears).toEqual(wears)
+})
+
+test('옷: 컴퓨터와 하기에서 컴퓨터는 빈 글자', async () => {
+  const a = connectAs('a', { wear: '{"head":"head_gat"}' })
+  await waitFor(a, 'where', place('entrance'))
+  a.emit('game:computer')
+  expect((await waitFor(a, 'game')).wears).toEqual(['{"head":"head_gat"}', ''])
 })

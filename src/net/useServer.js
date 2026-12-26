@@ -10,7 +10,7 @@ import { isEmoji, EMOJI_SHOW_MS } from '../rules/emojis.js'
 // 이 시간 안에 연결되지 않으면 "서버를 깨우는 중…"을 보여 준다 (무료 서버는 잠들어 있을 수 있다)
 const WAKE_MS = 3000
 
-export function useServer({ name, animal }) {
+export function useServer({ name, animal, wear }) {
   const [status, setStatus] = useState('connecting') // 'connecting' | 'waking' | 'online'
   const [place, setPlace] = useState(null) // 'entrance' | 'room' | 'game'
   const [room, setRoom] = useState(null)
@@ -22,9 +22,9 @@ export function useServer({ name, animal }) {
   // 이 페이지에서 방금까지 게임을 하거나 방에서 친구를 기다리던 중인지
   // (다시 연결되면 서버에 resume: true로 알려서 하던 곳으로 돌아간다)
   const resumeRef = useRef(false)
-  // 이름과 동물은 접속할 때 가장 최근 값을 꺼내 쓴다 (바뀌어도 다시 접속하지 않는다)
-  const whoRef = useRef({ name, animal })
-  whoRef.current = { name, animal }
+  // 이름과 동물, 옷은 접속할 때 가장 최근 값을 꺼내 쓴다 (바뀌어도 다시 접속하지 않는다)
+  const whoRef = useRef({ name, animal, wear })
+  whoRef.current = { name, animal, wear }
 
   useEffect(() => {
     const socket = io(SERVER_URL)
@@ -44,8 +44,8 @@ export function useServer({ name, animal }) {
       const token = await getToken()
       if (!socket.connected) return // 표를 받는 사이 끊겼다 (다시 이어지면 또 인사한다)
       setStatus('online')
-      const { name, animal } = whoRef.current
-      socket.emit('hello', { playerId: myPlayerId(), name, animal, resume: resumeRef.current, token })
+      const { name, animal, wear } = whoRef.current
+      socket.emit('hello', { playerId: myPlayerId(), name, animal, wear, resume: resumeRef.current, token })
     })
     socket.on('disconnect', () => setStatus('connecting'))
     socket.on('where', ({ place }) => {

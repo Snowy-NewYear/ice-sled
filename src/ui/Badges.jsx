@@ -1,13 +1,13 @@
 // 작은 픽셀 그림들: 동물 앞모습, 승리 메달, 왕관, 반짝이, 땀방울
 // (사용자 피드백 2026-12-18: "라운드 승리·전체 승리 표기가 밤티, ☆이 너무 작고 안 보임, 남은 말은 네모 대신 캐릭터로")
 import { ANIMALS } from '../net/character.js'
-import { lookData, realAnimal } from '../net/look.js'
+import { realAnimal, useLookData } from '../net/look.js'
 
 // 동물 앞모습 (눈꽃마을 그림 public/art/parade-animals.png의 첫 칸). size: 화면 크기(px), 32의 배수면 가장 또렷하다
 export function AnimalFace({ animal, size = 32, className = '' }) {
-  const look = lookData(animal)
+  const look = useLookData(animal)
   if (look) {
-    // 나: 마을에서 입은 옷까지. 자리는 그대로 size×size이고, 모자·날개는 자리 밖으로 나온다
+    // 마을에서 입은 옷까지. 자리는 그대로 size×size이고, 모자·날개는 자리 밖으로 나온다
     const k = size / 32
     const clipPath = size <= 40 ? `inset(-${size}px -1px 0)` : undefined // 작은 얼굴은 날개가 옆 글자를 가리지 않게 옆만 자른다
     return (

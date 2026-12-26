@@ -17,7 +17,7 @@ import { sfxEvents } from './sfxEvents.js'
 import { newlyFallen, fallingFrames, pruneFalling } from './falling.js'
 import { useAnimationFrame } from './useAnimationFrame.js'
 import { mySide } from '../net/perspective.js'
-import { ME } from '../net/look.js'
+import { ME, dressed } from '../net/look.js'
 import { myName, iGa } from '../net/nickname.js'
 import EmojiButton from './EmojiButton.jsx'
 import { ScoreBoard, RoundBanner, LaneInfo, FirstThrow, aimGuide } from './GameScreen.jsx'
@@ -32,7 +32,7 @@ export default function OnlineGameScreen({ game, send, onLeave, emojis = {} }) {
   const view = useMemo(() => mySide(game, game.mySeat), [game])
   // 이름: 나는 이 폰의 이름, 상대는 서버가 알려 준 이름
   const names = [myName(), view.seats[1].name]
-  const animals = [ME, view.seats[1].animal] // 나는 늘 자리 0: 마을에서 입은 옷까지
+  const animals = [ME, dressed(view.seats[1].animal, view.wears?.[1])] // 나는 늘 자리 0. 둘 다 마을에서 입은 옷까지
 
   // 매 프레임 바뀌는 값은 화면을 다시 그리지 않도록 ref에 둔다
   const live = useRef({

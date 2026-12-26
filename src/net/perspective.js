@@ -27,6 +27,7 @@ export function mySide(view, mySeat) {
     }
   }
   if (view.seats) out.seats = swapPair(view.seats).map((s) => ({ ...s }))
+  if (view.wears) out.wears = swapPair(view.wears)
   if (view.lastThrow) {
     const t = view.lastThrow
     out.lastThrow = {
