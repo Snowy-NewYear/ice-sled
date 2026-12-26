@@ -2,7 +2,7 @@
 // 세로 화면(폰)은 폰용 그림, 가로 화면(PC)은 PC용 그림을 깐다. 과녁과 출발 썰매는 절대 안 잘린다.
 // 얼음판(캔버스)은 그림 속 가운데 얼음 길 위에 겹친다. 썰매 계산(rules/)은 그대로이고, 그리는 위치만 정한다.
 
-import { SHEET } from '../rules/sheet.js'
+import { SHEET, START } from '../rules/sheet.js'
 
 // 그림 크기와 얼음 길 안쪽 위치 (그림 픽셀). laneX·laneW: 양쪽 기둥 사이 얼음, laneTop: 얼음판 맨 위(0칸)
 // 얼음판 높이는 laneW × 4.2 (썰매 판 100:420). iceTop: 그림 속 담장 아래, 얼음이 시작하는 줄.
@@ -39,4 +39,27 @@ export function pondLayout(box) {
     height: ((bg.laneW * SHEET.height) / SHEET.width) * s,
   }
   return { kind, bg, s, ox, oy, lane }
+}
+
+// 얼음 길 양옆에서 기다리는 썰매(캐릭터 얼굴) 칸의 크기와 자리. L: pondLayout의 결과
+// size: 얼굴 크기, pad: 칸 위아래 안쪽 여백 (App.css의 .lane-left와 같게), bottom: 칸의 아래 끝
+// centers: [왼쪽, 오른쪽] 칸의 가운데. fullTop: 세 개가 다 있을 때 칸의 위 끝
+// (사용자 결정 2026-12-26: 많이 크게. PC 64, 휴대폰 48. 눕힌 휴대폰처럼 얼음 길이 좁으면 PC 모양이어도 48)
+export function waitingLayout(L) {
+  const right = L.lane.left + L.lane.width
+  const pc = L.kind === 'pc'
+  const small = !pc || L.lane.width < 124
+  const size = small ? 48 : 64
+  const pad = pc ? 6 : 5
+  const gap = 24 + size / 2 + 5 // PC: 울타리와 24 떨어진 칸의 가운데까지 (칸의 좌우 여백 5)
+  const boxW = L.ox * 2 + L.bg.w * L.s // 화면 너비
+  const bottom = pc ? L.lane.top + (START.y + 8) * (L.lane.width / SHEET.width) : L.lane.top + L.lane.height
+  return {
+    size,
+    pad,
+    bottom,
+    small,
+    centers: pc ? [L.lane.left - gap, right + gap] : [L.lane.left / 2, (right + boxW) / 2],
+    fullTop: bottom - (size * 3 + 4 + pad * 2),
+  }
 }

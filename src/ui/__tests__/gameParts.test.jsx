@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { FirstThrow, aimGuide, LaneInfo } from '../GameScreen.jsx'
 import OnlineGameScreen from '../OnlineGameScreen.jsx'
 import EmojiButton, { EmojiPicker } from '../EmojiButton.jsx'
-import { pondLayout } from '../pond.js'
+import { pondLayout, waitingLayout } from '../pond.js'
 import { EMOJIS } from '../../rules/emojis.js'
 import ResultScreen from '../ResultScreen.jsx'
 import StartScreen from '../StartScreen.jsx'
@@ -87,5 +87,21 @@ describe('이모지', () => {
     expect(draw('playing')).toContain('emoji-btn')
     expect(draw('away')).toContain('emoji-btn')
     for (const s of ['bot', 'left']) expect(draw(s)).not.toContain('emoji-btn')
+  })
+})
+
+describe('기다리는 썰매 칸', () => {
+  it('크기: PC 64, 휴대폰과 눕힌 휴대폰 48 (사용자 결정 2026-12-26). 얼음 길을 가리지 않고 화면 안에 있다', () => {
+    for (const [w, h, size] of [[1280, 720, 64], [1920, 1080, 64], [390, 844, 48], [360, 640, 48], [844, 390, 48], [667, 375, 48]]) {
+      const L = pondLayout({ w, h })
+      const t = waitingLayout(L)
+      expect(t.size).toBe(size)
+      const half = size / 2 + 5
+      expect(t.centers[0] - half).toBeGreaterThanOrEqual(0)
+      expect(t.centers[0] + half).toBeLessThan(L.lane.left)
+      expect(t.centers[1] - half).toBeGreaterThan(L.lane.left + L.lane.width)
+      expect(t.centers[1] + half).toBeLessThanOrEqual(w)
+      expect(t.fullTop - 9 - 56).toBeGreaterThan(0) // 말풍선까지 화면 안
+    }
   })
 })

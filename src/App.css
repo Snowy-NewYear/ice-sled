@@ -690,9 +690,7 @@ body {
   pointer-events: none;
 }
 .lane-left:empty { display: none; }
-/* PC: 얼음 길 울타리 바로 바깥, 출발 썰매 옆 (왼쪽 칸은 오른쪽 끝을, 오른쪽 칸은 왼쪽 끝을 울타리에 맞춘다) */
-.lane-left.pc-side.to-left { transform: translate(-100%, -100%); }
-.lane-left.pc-side.to-right { transform: translate(0, -100%); }
+/* PC: 얼음 길 울타리 바로 바깥, 출발 썰매 옆 (크기와 자리는 pond.js의 waitingLayout) */
 .lane-left.pc-side { padding: 6px 5px; border-radius: 12px; }
 /* PC는 남은 썰매를 얼음 길 옆에서 보여 주므로 점수판의 ●는 숨긴다 */
 .game.pc .scoreboard .left { display: none; }
@@ -924,7 +922,7 @@ body {
   .emoji-picker { grid-template-columns: repeat(6, 44px); grid-auto-rows: 44px; }
 }
 /* 가로 화면인데 좁거나(작은 휴대폰을 눕힘) 정사각형에 가까우면: 한 줄은 상대의 남은 썰매를 가려서 세 개씩 두 줄로 */
-@media (orientation: landscape) and (max-width: 860px), (orientation: landscape) and (max-aspect-ratio: 13/10) {
+@media (orientation: landscape) and (max-width: 1000px), (orientation: landscape) and (max-aspect-ratio: 13/10) {
   .emoji-box { align-items: flex-end; }
   .emoji-picker { grid-template-columns: repeat(3, 32px); grid-auto-rows: 32px; }
 }

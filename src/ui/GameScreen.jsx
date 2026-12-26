@@ -2,16 +2,17 @@
 // 경기 규칙은 rules/match.js, 썰매 움직임은 rules/physics.js가 정한다. 이 화면은 그 결과를 그리고 탭을 전달할 뿐이다.
 //
 // 조작 (골프 게임처럼): 화살표가 좌우로 흔들림 → 탭하면 각도 고정 → 게이지가 오르내림 → 탭하면 힘 고정, 출발
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { createMatch, throwSled, finishThrow, nextRound } from '../rules/match.js'
 import { step, isSettled } from '../rules/physics.js'
-import { DT, SHEET, START, SLEDS_PER_ROUND, SHOOTOUT_SLEDS } from '../rules/sheet.js'
+import { DT, SLEDS_PER_ROUND, SHOOTOUT_SLEDS } from '../rules/sheet.js'
 import { chooseShot } from '../rules/bot.js'
 import { guidePower } from '../rules/guide.js'
 import { swingAngle, swingPower, timeForAngle, timeForPower, ANGLE_PERIOD, POWER_PERIOD } from './swing.js'
 import { drawSheet, COLORS } from './drawSheet.js'
 import { AnimalFace, Medal, Sparkle, roundName } from './Badges.jsx'
 import { EmojiBubble } from './EmojiButton.jsx'
+import { waitingLayout } from './pond.js'
 import PondSheet from './PondSheet.jsx'
 import SettingsButton, { BackButton } from './SettingsPanel.jsx'
 import { playSfx } from './sound.js'
@@ -212,51 +213,31 @@ export function ScoreBoard({ match, names }) {
 // 왼쪽 = 나(자리 0), 오른쪽 = 상대(자리 1)
 // emojis: 지금 떠 있는 이모지 말풍선 { 자리: { emoji, key } } (친구와 하는 온라인 게임만). 남은 썰매 바로 위에 뜬다
 export function LaneInfo({ match, L, animals, emojis = {}, names = [] }) {
-  const laneRight = L.lane.left + L.lane.width
-  const faces = (p, size) =>
-    Array.from({ length: match.left[p] }, (_, i) => <AnimalFace key={i} animal={animals[p]} size={size} />)
-  // 말풍선: 남은 썰매 칸의 위 끝에서 조금 띄운다. 썰매를 다 던졌으면 맨 아래 썰매가 있던 자리에
-  // left: 칸의 가운데, bottom: 칸의 아래 끝, size: 얼굴 크기, pad: 칸 위아래 안쪽 여백 (App.css의 .lane-left와 같게)
-  const bubble = (p, left, bottom, size, pad) => {
+  const { size, pad, bottom, centers } = waitingLayout(L)
+  // 얼음 길 양옆에 세로로, 남은 썰매 수만큼 그 사람 동물 얼굴 (사용자 피드백 2026-12-18: 네모 대신 캐릭터로)
+  // 말풍선은 칸의 위 끝에서 조금 띄운다. 썰매를 다 던졌으면 맨 아래 썰매가 있던 자리에
+  const sides = [0, 1].map((p) => {
     const n = match.left[p]
     const height = n === 0 ? 0 : n * size + (n - 1) * 2 + pad * 2
-    return emojis[p] && <EmojiBubble key={`emoji-${p}-${emojis[p].key}`} emoji={emojis[p].emoji} name={names[p]} left={left} bottom={bottom - height - 9} />
-  }
-  if (L.kind === 'pc') {
-    // 출발 썰매 높이(START.y)에 맞춰, 얼음 길 울타리 바로 바깥에 붙인다
-    const unit = L.lane.width / SHEET.width
-    const top = L.lane.top + (START.y + 8) * unit // 아래 끝을 출발 썰매 바닥 높이에 맞춘다
-    const gap = 24 // 울타리와 떨어진 거리
-    const half = 25 // 남은 썰매 칸 너비(얼굴 40 + 여백)의 절반
-    return [0, 1].map((p) => [
-      bubble(p, p === 0 ? L.lane.left - gap - half : laneRight + gap + half, top, 40, 6),
-      <div
-        key={p}
-        className={`lane-left pc-side ${p === 0 ? 'to-left' : 'to-right'}`}
-        style={{ left: p === 0 ? L.lane.left - gap : laneRight + gap, top }}
-        aria-label={`남은 썰매 ${match.left[p]}개`}
-      >
-        {faces(p, 40)}
-      </div>,
-    ])
-  }
+    return (
+      <Fragment key={p}>
+        <div className={`lane-left ${L.kind === 'pc' ? 'pc-side' : ''}`} style={{ left: centers[p], top: bottom }} aria-label={`남은 썰매 ${n}개`}>
+          {Array.from({ length: n }, (_, i) => (
+            <AnimalFace key={i} animal={animals[p]} size={size} />
+          ))}
+        </div>
+        {emojis[p] && <EmojiBubble key={emojis[p].key} emoji={emojis[p].emoji} name={names[p]} left={centers[p]} bottom={bottom - height - 9} />}
+      </Fragment>
+    )
+  })
+  if (L.kind === 'pc') return sides // PC: 라운드는 점수판에 있다
   const roundLabel = match.shootout ? '승부차기' : `${Math.min(match.round, 3)} 라운드`
-  const boxW = L.ox * 2 + L.bg.w * L.s // 화면 너비
-  const bottom = L.lane.top + L.lane.height
-  // 양옆 빈 곳의 가운데 (화면 안에 보이는 부분 기준)
-  const centers = [L.lane.left / 2, (laneRight + boxW) / 2]
   return (
     <>
       <div className="lane-round" style={{ left: L.lane.left + L.lane.width / 2, top: L.lane.top + 4 * L.s }}>
         {roundLabel}
       </div>
-      {[0, 1].map((p) => (
-        <div key={p} className="lane-left" style={{ left: centers[p], top: bottom }} aria-label={`남은 썰매 ${match.left[p]}개`}>
-          {/* 남은 썰매 수만큼 그 사람 동물 얼굴 (사용자 피드백 2026-12-18: 네모 대신 캐릭터로) */}
-          {faces(p, 32)}
-        </div>
-      ))}
-      {[0, 1].map((p) => bubble(p, centers[p], bottom, 32, 5))}
+      {sides}
     </>
   )
 }

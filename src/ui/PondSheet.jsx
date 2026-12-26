@@ -1,7 +1,7 @@
 // 게임 화면의 바탕: 연못 배경 그림 + 그 속 얼음 길 위의 얼음판 캔버스 + 아래 안내 띠
 // 컴퓨터와 하기(GameScreen)와 온라인(OnlineGameScreen)이 함께 쓴다. 점수판·타이머 같은 것은 children으로 위에 얹는다.
 import { useRef, useState, useLayoutEffect } from 'react'
-import { pondLayout } from './pond.js'
+import { pondLayout, waitingLayout } from './pond.js'
 import { LANE } from './drawSheet.js'
 import { SHEET, START, TARGET } from '../rules/sheet.js'
 
@@ -23,11 +23,14 @@ export default function PondSheet({ canvasRef, hint, onPointerDown, overlay, chi
   // 안내 띠: 폰은 얼음판 바로 아래. PC는 얼음 길이 화면 끝까지 닿아서, 화면 가운데(얼음 길 위) 조준 부채꼴 바로 위에
   // (사용자 피드백 2026-12-18: PC에서 오른쪽으로 빠져 있어 거슬림 → 가운데로)
   const fanTop = L && L.lane.top + (START.y - 56) * (L.lane.width / SHEET.width) // 조준 부채꼴 꼭대기 (반지름 56칸)
+  // 양옆에서 기다리는 썰매와 그 위 이모지 말풍선(56 + 띄움)에도 겹치지 않게 더 위로. 낮은 화면은 과녁에 닿지 않게 썰매 바로 위까지만
+  const wait = L && waitingLayout(L)
+  const hintBottom = L && Math.min(fanTop - 12, wait.fullTop - (wait.small ? 6 : 73))
   const hintStyle = !L
     ? undefined
     : L.kind === 'mobile'
       ? { top: L.lane.top + L.lane.height + 8 * L.s, bottom: 'auto' }
-      : { top: fanTop - 12, bottom: 'auto', transform: 'translateY(-100%)' }
+      : { top: hintBottom, bottom: 'auto', transform: 'translateY(-100%)' }
   // 가운데 안내 자리: 과녁 아래 끝과 조준 부채꼴 꼭대기 사이 한가운데 (얼음판 칸 → 화면 픽셀)
   const guideTop = L && L.lane.top + ((TARGET.y + TARGET.rings[0] + START.y - 56) / 2) * (L.lane.width / SHEET.width)
   const big = hint && typeof hint === 'object'
