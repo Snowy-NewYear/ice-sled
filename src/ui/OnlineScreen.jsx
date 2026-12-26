@@ -194,7 +194,7 @@ function Entrance({ roomError, send, onBack }) {
       <SledPicture animal={ME} />
       <div className="start-menu">
       <button className="btn btn-start" onClick={() => send('room:create')}>방 만들기</button>
-      <form className="card join-card" onSubmit={join}>
+      <form className="join-card" onSubmit={join}>
         <div className="join-label">친구 방에 들어가기</div>
         <input
           className="code-input"
@@ -210,7 +210,7 @@ function Entrance({ roomError, send, onBack }) {
           }}
         />
         {showError && roomError && <div className="code-error">{ROOM_ERRORS[roomError]}</div>}
-        <button className="btn btn-start btn-small" type="submit">들어가기</button>
+        <button className="btn btn-start" type="submit">들어가기</button>
       </form>
       <button className="btn btn-start" onClick={onBack}>← 뒤로</button>
       </div>

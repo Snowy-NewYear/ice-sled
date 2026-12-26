@@ -293,41 +293,34 @@ body {
 /* ── 친구와 하기 (온라인) ── */
 /* 작은 제목: 친구와 하기, 방 코드 */
 .title-small { font-size: 40px; }
-/* 친구 방에 들어가기 카드 */
-.join-card {
-  width: 260px;
-  padding: 12px 14px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
-}
-.join-label { font-weight: 700; }
-/* 방 코드 입력 칸: 큰 글씨, 글자 사이를 띄워서 */
+/* 친구 방에 들어가기: 상자 없이, 입력 칸도 버튼(.btn-start)과 같은 크기·테두리·글씨체로 (사용자 결정 2026-12-26) */
+.join-card { display: grid; justify-items: center; gap: 8px; }
+.join-label { margin-top: 4px; font-family: var(--font-title); font-size: 16px; color: #2c2a5e; }
+/* 방 코드 입력 칸: 입력한 코드는 큰 글씨, 글자 사이를 띄워서 */
 .code-input {
+  box-sizing: border-box;
+  width: 230px;
+  height: 46px;
+  padding: 0 0 0 0.3em; /* 글자 사이 띄움 때문에 한쪽으로 쏠리지 않게 */
   font-family: var(--font-title);
-  font-size: 30px;
+  font-size: 22px;
   letter-spacing: 0.3em;
-  border: 2px solid var(--tan);
-  border-radius: 8px;
-  padding: 4px 8px 4px 16px;
+  border: 2px solid #4a2f20;
+  border-radius: 14px;
   background: #fff;
   color: var(--ink);
-  width: 150px;
   text-align: center;
   text-transform: uppercase;
   outline: none;
   user-select: text; /* 화면 전체는 글자 선택을 막았지만, 입력 칸은 쓸 수 있어야 한다 */
   -webkit-user-select: text;
 }
+.code-input:placeholder-shown { padding: 0; }
 .code-input:focus { border-color: var(--purple-light); }
 /* 비어 있을 때 회색 안내 "코드 입력" (수정 요청 2026-12-21) */
-.code-input::placeholder { color: #b8b0a0; font-family: var(--font-body, inherit); font-size: 18px; letter-spacing: 0; }
+.code-input::placeholder { color: #b8b0a0; font-size: 16px; letter-spacing: 0; }
 /* 방 들어가기 오류 문구 (빨강) */
 .code-error { color: #d0453a; font-size: 14px; font-weight: 700; }
-/* 카드 안의 작은 버튼 */
-.btn-small { width: 180px; min-height: 44px; font-size: 18px; }
 /* 기다리는 화면: 방 코드 카드 */
 .room-card { width: 290px; padding: 14px; box-sizing: border-box; text-align: center; }
 .room-code {
